@@ -40,6 +40,7 @@ def verify_password(plain: str, hashed: str) -> bool:
 # Tạo thẻ phiên JWT (ký bằng HS256, thời hạn 24 giờ) chứa ID người dùng
 def create_token(user_id: str) -> str:
     expire = datetime.now(timezone.utc) + timedelta(minutes=TOKEN_EXPIRE_MIN)
+    # Backend cất user_id vào ngăn tên là "sub" bên trong chiếc vé JWT.
     return jwt.encode({"sub": user_id, "exp": expire}, JWT_SECRET, algorithm=JWT_ALGO)
 
 
@@ -144,6 +145,7 @@ def get_topics(part: Optional[int] = Query(None, ge=1, le=3)):
     return [dict(r) for r in rows]
 
 
+# Ngân hàng đề thi
 @router.get("/questions")
 # API lấy danh sách câu hỏi (hỗ trợ lọc theo part, topic_id và từ khóa search)
 def get_questions(part: Optional[int] = None, topic_id: Optional[int] = None, search: Optional[str] = None):
@@ -172,7 +174,7 @@ def get_questions(part: Optional[int] = None, topic_id: Optional[int] = None, se
             "id": r["id"],
             "topic_id": r["topic_id"],
             "question_text": r["question_text"],
-            # Chuyển mảng JSON lưu trong SQLite thành list Python để trả về cho Frontend
+            # Chuyển mảng JSON lưu trong SQLite thành list Python để trả về cho Frontend (part 2)
             "cue_card_points": json.loads(r["cue_card_points"]) if r["cue_card_points"] else None,
             "sample_ideas": r["sample_ideas"],
             "topic": {"id": r["topic_id"], "title": r["topic_title"], "part": r["topic_part"]},
@@ -181,6 +183,7 @@ def get_questions(part: Optional[int] = None, topic_id: Optional[int] = None, se
     ]
 
 
+# Phòng thi
 @router.get("/questions/{question_id}")
 # API lấy chi tiết 1 câu hỏi theo ID kèm dàn ý Cue-card và gợi ý
 def get_question_detail(question_id: int):
@@ -250,7 +253,7 @@ async def submit_speaking(
             eval_res["model_answer"], now,
         ),
     )
-    conn.commit()                                # Chốt lưu xuống ielts_ai.db
+    conn.commit()                              
     conn.close()
     return {
         "id": sub_id,
@@ -299,7 +302,7 @@ def _format_submission(r) -> dict:
 
 @router.get("/history/submissions")
 # API lấy danh sách lịch sử các bài đã nộp của chính thí sinh đang đăng nhập
-def get_submissions(limit: int = 50, offset: int = 0, user: dict = Depends(get_current_user)):
+def get_submissions(limit: int = 50, offset: int = 0, user: dict = Depends(get_current_user)): # phân trang dữ liệu
     conn = get_db()
     rows = conn.execute(
         """SELECT s.*, q.question_text, q.topic_id, t.title AS topic_title, t.part AS topic_part
@@ -354,7 +357,7 @@ def get_stats(user: dict = Depends(get_current_user)):
         {
             "date": r["created_at"][:10],  # Lấy phần ngày YYYY-MM-DD
             "submission_id": r["id"],
-            "question_text": r["question_text"][:35] + "..." if len(r["question_text"]) > 35 else r["question_text"],
+            "question_text": r["question_text"][:35] + "..." if len(r["question_text"]) > 35 else r["question_text"], # cắt ngắn (...) câu hỏi nếu quá dài
             "part": r["topic_part"],
             "overall_band": float(r["overall_band"]),
             "fluency_score": float(r["fluency_score"]),

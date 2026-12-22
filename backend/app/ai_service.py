@@ -81,7 +81,7 @@ async def transcribe_audio(audio_path: str, question_text: str = "", part: int =
             with open(audio_path, "rb") as f:       # Đọc file audio dạng nhị phân và mã hóa Base64
                 audio_b64 = base64.b64encode(f.read()).decode("utf-8")
             payload = {
-                "contents": [{"parts": [
+                "contents": [{"parts": [ # 2 mảnh (mảnh 0 là audio, mảnh 1 là chữ)
                     {"inline_data": {"mime_type": "audio/webm", "data": audio_b64}},
                     {"text": "Transcribe the spoken English verbatim. Output ONLY the text."},
                 ]}],
@@ -94,7 +94,7 @@ async def transcribe_audio(audio_path: str, question_text: str = "", part: int =
                         json=payload,
                     )
                     if res.status_code == 200:
-                        text = res.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+                        text = res.json()["candidates"][0]["content"]["parts"][0]["text"].strip() # các phương án đáp án của AI, chọn phương án/mảnh đầu tiên 
                         if text:
                             return text
         except Exception:
