@@ -1,17 +1,15 @@
-# Quản lý kết nối SQLite thuần và khởi tạo 4 bảng dữ liệu chính
 import os
 import sqlite3
 
-# Đường dẫn tới thư mục backend/ và file cơ sở dữ liệu ielts_ai.db
-BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.path.join(BACKEND_DIR, "ielts_ai.db")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(BASE_DIR, "ielts_ai.db")
 
 
 def get_db():
-    """Mở kết nối SQLite thuần (row_factory giúp đọc cột theo tên như dict)."""
+    """Mở kết nối SQLite và trả dữ liệu dạng dict-like (sqlite3.Row)."""
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON;")  # Bật ràng buộc khóa ngoại (CASCADE DELETE)
+    conn.execute("PRAGMA foreign_keys = ON;")
     return conn
 
 
