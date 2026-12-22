@@ -1,3 +1,4 @@
+// Trang Phòng thi ảo (/practice/[id]) — hiển thị câu hỏi, đồng hồ Timer, thu âm AudioRecorder và nộp bài chấm điểm
 "use client";
 import React, { useState, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";

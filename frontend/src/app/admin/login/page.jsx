@@ -1,3 +1,4 @@
+// Trang đăng nhập riêng cho Quản trị viên (/admin/login) — kiểm tra is_admin trước khi cho vào /admin
 "use client";
 import React, { useState } from "react";
 import Link from "next/link";

@@ -1,3 +1,4 @@
+// Trang Tổng quan Thí sinh (/dashboard) — 4 thẻ điểm KPI, biểu đồ tiến bộ Recharts và 4 bài thi gần đây
 "use client";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";

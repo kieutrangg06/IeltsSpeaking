@@ -1,3 +1,4 @@
+// Trang đăng nhập Thí sinh (/login) — gọi authApi.login và lưu token vào localStorage
 "use client";
 import React, { useState } from "react";
 import Link from "next/link";

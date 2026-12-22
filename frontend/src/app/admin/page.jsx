@@ -1,3 +1,4 @@
+// Trang Quản trị hệ thống (/admin) — thống kê, thêm/sửa/xóa chủ đề & câu hỏi, giám sát thí sinh & bài nộp
 "use client";
 import React, { useState, useEffect } from "react";
 import { AdminGuard } from "@/components/AppLayout";

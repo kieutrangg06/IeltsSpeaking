@@ -1,3 +1,4 @@
+// Các hàm tiện ích dùng chung cho giao diện: gộp class Tailwind, định dạng giây MM:SS, lấy màu nhãn theo Band điểm
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 

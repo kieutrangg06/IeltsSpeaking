@@ -1,3 +1,4 @@
+// Component thẻ hiển thị 1 câu hỏi IELTS (nhãn Part, chủ đề, dàn ý Cue-card và nút Vào phòng thi)
 "use client";
 import React from "react";
 import Link from "next/link";

@@ -1,3 +1,4 @@
+// Khung HTML gốc của toàn bộ website (nạp font Open Sans và CSS toàn cục)
 import "./globals.css";
 export const metadata = {
     title: "IELTS Speaking Practice Portal | Hệ thống Luyện thi IELTS Speaking",

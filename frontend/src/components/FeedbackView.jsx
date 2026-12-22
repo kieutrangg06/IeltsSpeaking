@@ -1,3 +1,4 @@
+// Component hiển thị toàn bộ kết quả sau khi chấm: ScoreCard, trình phát audio, Transcript, bảng sửa lỗi ngữ pháp, từ vựng & bài mẫu
 "use client";
 import React, { useState } from "react";
 import { ScoreCard } from "./ScoreCard";

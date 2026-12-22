@@ -1,3 +1,4 @@
+// Component thu âm giọng nói qua micro (MediaRecorder), vẽ sóng âm Canvas và nhận diện chữ trực tiếp (SpeechRecognition)
 "use client";
 import React, { useState, useRef, useEffect, forwardRef, useImperativeHandle } from "react";
 import { Mic, Square, RotateCcw, Volume2, AlertCircle, CheckCircle, Radio, FileText } from "lucide-react";

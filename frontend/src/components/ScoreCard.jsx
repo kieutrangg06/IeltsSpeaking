@@ -1,3 +1,4 @@
+// Component hiển thị vòng tròn điểm Overall Band và thanh điểm 3 tiêu chí (FC, LR, GRA)
 "use client";
 import React from "react";
 import { Award, Zap, BookOpen, CheckSquare } from "lucide-react";

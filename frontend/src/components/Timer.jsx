@@ -1,3 +1,4 @@
+// Component đồng hồ tròn SVG đếm ngược thời gian chuẩn bị / nói (nhấp nháy cảnh báo khi còn <= 10 giây)
 "use client";
 import React, { useEffect, useState } from "react";
 import { Clock, AlertTriangle } from "lucide-react";

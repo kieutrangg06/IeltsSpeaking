@@ -1,3 +1,4 @@
+// Trang Kết quả chấm điểm (/results/[id]) — lấy chi tiết bài nộp và hiển thị FeedbackView
 "use client";
 import React, { useState, useEffect } from "react";
 import { useParams } from "next/navigation";

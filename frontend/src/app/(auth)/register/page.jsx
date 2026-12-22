@@ -1,3 +1,4 @@
+// Trang đăng ký tài khoản Thí sinh mới (/register) — gọi authApi.register
 "use client";
 import React, { useState } from "react";
 import Link from "next/link";

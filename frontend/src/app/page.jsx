@@ -1,3 +1,4 @@
+// Trang chủ (/) giới thiệu hệ thống luyện thi IELTS Speaking AI
 "use client";
 import React, { useEffect } from "react";
 import Link from "next/link";

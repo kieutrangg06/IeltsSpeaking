@@ -1,3 +1,4 @@
+// Trang Hồ sơ cá nhân (/profile) — cập nhật họ tên và mục tiêu Band điểm
 "use client";
 import React, { useState, useEffect } from "react";
 import { AuthGuard } from "@/components/AppLayout";
