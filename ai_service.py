@@ -4,10 +4,9 @@ import os
 import re
 import httpx
 from dotenv import load_dotenv
-from app.mock_ai_service import generate_mock_evaluation, generate_mock_transcript
+from mock_ai import generate_mock_evaluation, generate_mock_transcript
 
-BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-load_dotenv(os.path.join(BACKEND_DIR, ".env"))
+load_dotenv()
 
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
@@ -70,7 +69,7 @@ def _normalize_result(raw: dict) -> dict:
 
 
 async def transcribe_audio(audio_path: str, question_text: str = "", part: int = 1, client_transcript: str = "") -> str:
-    """Chuyển giọng nói thành văn bản (ưu tiên transcript trình duyệt -> Whisper -> Gemini -> Mock)."""
+    """Chuyển giọng nói thành văn bản (ưu tiên transcript từ trình duyệt -> Whisper -> Gemini -> Mock)."""
     cleaned = (client_transcript or "").strip()
     if len(cleaned) > 2:
         return cleaned

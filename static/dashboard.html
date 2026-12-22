@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tổng quan — IELTS Speaking AI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body class="min-h-screen bg-slate-50 flex">
+  <div id="sidebar-container"></div>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <div id="header-container"></div>
+
+    <main class="flex-1 p-4 sm:p-8 max-w-6xl w-full mx-auto space-y-6 animate-fadeIn">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-extrabold text-gray-900">Tổng quan luyện tập</h1>
+          <p class="text-sm text-gray-500">Theo dõi tiến độ Band điểm IELTS Speaking của bạn</p>
+        </div>
+        <a href="/static/practice.html" class="inline-flex items-center gap-2 bg-[#a6192e] hover:bg-[#871223] text-white font-bold text-sm px-5 py-2.5 rounded-xl shadow-sm transition">
+          <i data-lucide="mic" class="w-4 h-4"></i> Luyện thi ngay
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+          <div class="text-xs font-bold text-gray-500 uppercase">Tổng số bài thi</div>
+          <div id="st-total" class="text-3xl font-extrabold text-gray-900 mt-2">0</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+          <div class="text-xs font-bold text-gray-500 uppercase">Band trung bình</div>
+          <div id="st-avg" class="text-3xl font-extrabold text-[#a6192e] mt-2">0.0</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+          <div class="text-xs font-bold text-gray-500 uppercase">Band cao nhất</div>
+          <div id="st-best" class="text-3xl font-extrabold text-emerald-600 mt-2">0.0</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+          <div class="text-xs font-bold text-gray-500 uppercase">Mục tiêu cá nhân</div>
+          <div id="st-target" class="text-3xl font-extrabold text-blue-600 mt-2">6.5</div>
+        </div>
+      </div>
+
+      <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+        <h2 class="text-base font-bold text-gray-900 mb-4 flex items-center gap-2">
+          <i data-lucide="trending-up" class="w-4 h-4 text-[#a6192e]"></i> Biểu đồ tiến bộ Band điểm
+        </h2>
+        <canvas id="bandChart" height="90"></canvas>
+      </div>
+
+      <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+        <h2 class="text-base font-bold text-gray-900 mb-4">Bài thi gần đây</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
+              <tr>
+                <th class="px-4 py-3">Ngày</th>
+                <th class="px-4 py-3">Part</th>
+                <th class="px-4 py-3">Câu hỏi</th>
+                <th class="px-4 py-3">Overall</th>
+                <th class="px-4 py-3"></th>
+              </tr>
+            </thead>
+            <tbody id="recent-body" class="divide-y divide-gray-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+  <script>
+    if (requireAuth()) {
+      renderAppShell("dashboard");
+      loadDashboard();
+    }
+
+    async function loadDashboard() {
+      const stats = await apiFetch("/api/v1/history/stats");
+      document.getElementById("st-total").textContent = stats.total_practices;
+      document.getElementById("st-avg").textContent = stats.average_band.toFixed(1);
+      document.getElementById("st-best").textContent = stats.best_band.toFixed(1);
+      document.getElementById("st-target").textContent = stats.target_band.toFixed(1);
+
+      if (stats.progress_chart.length > 0) {
+        new Chart(document.getElementById("bandChart"), {
+          type: "line",
+          data: {
+            labels: stats.progress_chart.map((p, i) => `Bài ${i + 1} (${p.date})`),
+            datasets: [
+              { label: "Overall Band", data: stats.progress_chart.map(p => p.overall_band), borderColor: "#a6192e", backgroundColor: "#a6192e", tension: 0.3 },
+              { label: "Fluency", data: stats.progress_chart.map(p => p.fluency_score), borderColor: "#2563eb", tension: 0.3 },
+              { label: "Lexical", data: stats.progress_chart.map(p => p.lexical_score), borderColor: "#16a34a", tension: 0.3 },
+            ],
+          },
+          options: { scales: { y: { min: 0, max: 9 } } },
+        });
+      }
+
+      const subs = await apiFetch("/api/v1/history/submissions");
+      document.getElementById("recent-body").innerHTML = subs.slice(0, 5).map(s => `
+        <tr class="hover:bg-gray-50">
+          <td class="px-4 py-3 text-gray-600">${s.created_at.slice(0, 10)}</td>
+          <td class="px-4 py-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#fdf2f2] text-[#a6192e]">Part ${s.topic_part}</span></td>
+          <td class="px-4 py-3 font-medium text-gray-800">${s.question_text.slice(0, 60)}...</td>
+          <td class="px-4 py-3 font-extrabold text-[#a6192e]">${Number(s.overall_band).toFixed(1)}</td>
+          <td class="px-4 py-3 text-right"><a href="/static/result.html?id=${s.id}" class="text-xs font-bold text-[#a6192e] hover:underline">Xem chi tiết →</a></td>
+        </tr>
+      `).join("") || `<tr><td colspan="5" class="px-4 py-6 text-center text-gray-500">Chưa có bài thi nào.</td></tr>`;
+    }
+  </script>
+</body>
+</html>
