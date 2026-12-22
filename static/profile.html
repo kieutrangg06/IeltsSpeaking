@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hồ sơ cá nhân — IELTS Speaking AI</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <nav id="navbar" class="navbar"></nav>
+
+  <main class="container" style="max-width: 560px;">
+    <div class="card">
+      <h1>Hồ sơ cá nhân</h1>
+      <p class="muted" style="margin-bottom: 16px;">Cập nhật họ tên và mục tiêu Band điểm IELTS Speaking</p>
+      <div id="p-msg"></div>
+
+      <form id="profile-form">
+        <label>Email</label>
+        <input type="email" id="p-email" disabled />
+        <label>Họ và tên</label>
+        <input type="text" id="p-name" required />
+        <label>Mục tiêu Band điểm (0.0 – 9.0)</label>
+        <input type="number" id="p-band" step="0.5" min="0" max="9" required />
+        <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+      </form>
+    </div>
+  </main>
+
+  <script src="/static/app.js"></script>
+  <script>
+    if (requireAuth()) {
+      renderNavbar("profile");
+      loadProfile();
+    }
+
+    async function loadProfile() {
+      const u = await apiFetch("/api/v1/profile");
+      document.getElementById("p-email").value = u.email;
+      document.getElementById("p-name").value = u.full_name;
+      document.getElementById("p-band").value = u.target_band;
+    }
+
+    document.getElementById("profile-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const updated = await apiFetch("/api/v1/profile", {
+          method: "PUT",
+          body: JSON.stringify({
+            full_name: document.getElementById("p-name").value,
+            target_band: parseFloat(document.getElementById("p-band").value),
+          }),
+        });
+        saveAuth(getToken(), updated);
+        renderNavbar("profile");
+        document.getElementById("p-msg").innerHTML = `<div class="alert alert-success">Đã cập nhật hồ sơ thành công!</div>`;
+      } catch (err) {
+        document.getElementById("p-msg").innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+      }
+    });
+  </script>
+</body>
+</html>

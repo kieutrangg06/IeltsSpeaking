@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luyện thi — IELTS Speaking AI</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <nav id="navbar" class="navbar"></nav>
+
+  <main class="container">
+    <!-- Màn hình 1: Chọn đề thi -->
+    <div id="select-view">
+      <h1>Chọn đề luyện thi IELTS Speaking</h1>
+      <p class="muted" style="margin-bottom: 16px;">Chọn Part 1, Part 2 hoặc Part 3 để bắt đầu thu âm</p>
+
+      <div style="display: flex; gap: 10px; margin-bottom: 18px;">
+        <button class="btn btn-primary part-btn" onclick="loadQuestions(1, this)">Part 1 (Hỏi đáp)</button>
+        <button class="btn btn-outline part-btn" onclick="loadQuestions(2, this)">Part 2 (Cue-card)</button>
+        <button class="btn btn-outline part-btn" onclick="loadQuestions(3, this)">Part 3 (Thảo luận)</button>
+      </div>
+
+      <div id="question-list" class="grid-2"></div>
+    </div>
+
+    <!-- Màn hình 2: Phòng thi ảo -->
+    <div id="exam-view" style="display: none;">
+      <button class="btn btn-outline" onclick="backToList()" style="margin-bottom: 14px;">← Chọn câu hỏi khác</button>
+      <div class="grid-2">
+        <div class="card">
+          <span id="ex-badge" class="badge">Part 1</span>
+          <h2 id="ex-topic" style="margin-top: 8px;">Chủ đề</h2>
+          <p id="ex-question" style="font-size: 1.1rem; font-weight: 600; white-space: pre-line; margin: 12px 0;"></p>
+          <div style="background: #f8fafc; padding: 12px; border-radius: 10px; border: 1px solid var(--border);">
+            <strong>Gợi ý ý tưởng:</strong>
+            <p id="ex-ideas" class="muted" style="margin-top: 4px;"></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div id="timer-label" class="muted" style="text-align: center; font-weight: 700;">Thời gian nói</div>
+          <div id="timer-display" class="timer-box">00:45</div>
+
+          <div style="display: flex; gap: 10px; justify-content: center; margin-bottom: 14px;">
+            <button id="btn-record" class="btn btn-primary" onclick="toggleRecord()">Bắt đầu ghi âm</button>
+            <button id="btn-submit" class="btn btn-outline" onclick="submitAudio()" disabled>Nộp bài & Chấm điểm</button>
+          </div>
+
+          <div id="rec-status" class="muted" style="text-align: center; margin-bottom: 10px;">Nhấn "Bắt đầu ghi âm" để nói vào micro</div>
+          <audio id="audio-preview" controls style="width: 100%; display: none; margin-bottom: 10px;"></audio>
+
+          <label>Văn bản nhận diện (Transcript):</label>
+          <textarea id="transcript-box" rows="4" placeholder="Lời nói của bạn sẽ hiện ở đây (hoặc gõ bổ sung nếu trình duyệt không hỗ trợ micro)..."></textarea>
+          <div id="submit-msg"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/static/app.js"></script>
+  <script>
+    if (requireAuth()) {
+      renderNavbar("practice");
+      loadQuestions(1);
+    }
+
+    let currentQuestion = null;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let recordedBlob = null;
+    let recognition = null;
+    let timerInterval = null;
+    let isRecording = false;
+
+    async function loadQuestions(part, btn) {
+      if (btn) {
+        document.querySelectorAll(".part-btn").forEach(b => b.className = "btn btn-outline part-btn");
+        btn.className = "btn btn-primary part-btn";
+      }
+      const questions = await apiFetch(`/api/v1/questions?part=${part}`);
+      const box = document.getElementById("question-list");
+      box.innerHTML = questions.map(q => `
+        <div class="card">
+          <span class="badge">Part ${q.topic.part} — ${q.topic.title}</span>
+          <p style="font-weight: 600; margin: 10px 0;">${q.question_text.split("\\n")[0]}</p>
+          <button class="btn btn-primary" onclick='startExam(${JSON.stringify(q).replace(/'/g, "&#39;")})'>Vào phòng thi</button>
+        </div>
+      `).join("");
+    }
+
+    function startExam(q) {
+      currentQuestion = q;
+      recordedBlob = null;
+      document.getElementById("select-view").style.display = "none";
+      document.getElementById("exam-view").style.display = "block";
+      document.getElementById("ex-badge").textContent = `Part ${q.topic.part}`;
+      document.getElementById("ex-topic").textContent = q.topic.title;
+      document.getElementById("ex-question").textContent = q.question_text;
+      document.getElementById("ex-ideas").textContent = q.sample_ideas || "Không có gợi ý";
+      document.getElementById("transcript-box").value = "";
+      document.getElementById("audio-preview").style.display = "none";
+      document.getElementById("btn-submit").disabled = true;
+      document.getElementById("submit-msg").innerHTML = "";
+
+      const seconds = q.topic.part === 2 ? 120 : (q.topic.part === 3 ? 60 : 45);
+      showTime(seconds);
+    }
+
+    function backToList() {
+      stopRecording();
+      document.getElementById("exam-view").style.display = "none";
+      document.getElementById("select-view").style.display = "block";
+    }
+
+    function showTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      document.getElementById("timer-display").textContent = `${m}:${s}`;
+    }
+
+    function startTimer(totalSec) {
+      clearInterval(timerInterval);
+      let left = totalSec;
+      showTime(left);
+      timerInterval = setInterval(() => {
+        left--;
+        showTime(Math.max(0, left));
+        if (left <= 0) {
+          clearInterval(timerInterval);
+          if (isRecording) stopRecording();
+        }
+      }, 1000);
+    }
+
+    async function toggleRecord() {
+      if (isRecording) {
+        stopRecording();
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          recordedBlob = new Blob(audioChunks, { type: "audio/webm" });
+          const preview = document.getElementById("audio-preview");
+          preview.src = URL.createObjectURL(recordedBlob);
+          preview.style.display = "block";
+          document.getElementById("btn-submit").disabled = false;
+          stream.getTracks().forEach(t => t.stop());
+        };
+        mediaRecorder.start();
+
+        // Nhận diện giọng nói trực tiếp trên trình duyệt (nếu Chrome/Edge hỗ trợ)
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRec) {
+          recognition = new SpeechRec();
+          recognition.lang = "en-US";
+          recognition.continuous = true;
+          recognition.interimResults = true;
+          recognition.onresult = e => {
+            let text = "";
+            for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript + " ";
+            document.getElementById("transcript-box").value = text.trim();
+          };
+          recognition.start();
+        }
+
+        isRecording = true;
+        document.getElementById("btn-record").textContent = "Dừng ghi âm";
+        document.getElementById("btn-record").className = "btn btn-danger";
+        document.getElementById("rec-status").textContent = "Đang thu âm... Hãy nói bằng tiếng Anh";
+        const sec = currentQuestion.topic.part === 2 ? 120 : (currentQuestion.topic.part === 3 ? 60 : 45);
+        startTimer(sec);
+      } catch (err) {
+        document.getElementById("rec-status").textContent = "Không truy cập được micro: " + err.message;
+      }
+    }
+
+    function stopRecording() {
+      clearInterval(timerInterval);
+      if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+      if (recognition) { try { recognition.stop(); } catch {} }
+      isRecording = false;
+      document.getElementById("btn-record").textContent = "Ghi âm lại";
+      document.getElementById("btn-record").className = "btn btn-primary";
+      document.getElementById("rec-status").textContent = "Đã thu âm xong! Bấm 'Nộp bài & Chấm điểm'.";
+    }
+
+    async function submitAudio() {
+      if (!recordedBlob || !currentQuestion) return;
+      const btn = document.getElementById("btn-submit");
+      btn.disabled = true;
+      btn.textContent = "Đang chấm điểm AI...";
+
+      const fd = new FormData();
+      fd.append("question_id", currentQuestion.id);
+      fd.append("audio_file", recordedBlob, "speaking.webm");
+      fd.append("client_transcript", document.getElementById("transcript-box").value);
+
+      try {
+        const res = await apiFetch("/api/v1/practice/submit", { method: "POST", body: fd });
+        window.location.href = `/static/result.html?id=${res.id}`;
+      } catch (err) {
+        document.getElementById("submit-msg").innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+        btn.disabled = false;
+        btn.textContent = "Nộp bài & Chấm điểm";
+      }
+    }
+  </script>
+</body>
+</html>

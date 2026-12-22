@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lịch sử — IELTS Speaking AI</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <nav id="navbar" class="navbar"></nav>
+
+  <main class="container">
+    <h1>Lịch sử bài thi</h1>
+    <p class="muted" style="margin-bottom: 16px;">Nghe lại file ghi âm và xem phân tích chi tiết của từng lần thi</p>
+
+    <div class="card">
+      <table>
+        <thead><tr><th>Ngày nộp</th><th>Part</th><th>Câu hỏi</th><th>Overall</th><th>Chi tiết</th></tr></thead>
+        <tbody id="history-body"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script src="/static/app.js"></script>
+  <script>
+    if (requireAuth()) {
+      renderNavbar("history");
+      loadHistory();
+    }
+
+    async function loadHistory() {
+      const subs = await apiFetch("/api/v1/history/submissions");
+      document.getElementById("history-body").innerHTML = subs.map(s => `
+        <tr>
+          <td>${s.created_at.slice(0, 16).replace("T", " ")}</td>
+          <td><span class="badge">Part ${s.topic_part}</span></td>
+          <td>${s.question_text.slice(0, 65)}...</td>
+          <td><strong>${Number(s.overall_band).toFixed(1)}</strong></td>
+          <td><a href="/static/result.html?id=${s.id}" class="btn btn-outline" style="padding:5px 12px;">Xem</a></td>
+        </tr>
+      `).join("") || `<tr><td colspan="5" class="muted">Bạn chưa có bài thi nào.</td></tr>`;
+    }
+  </script>
+</body>
+</html>

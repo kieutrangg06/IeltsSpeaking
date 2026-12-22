@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kết quả chấm điểm — IELTS Speaking AI</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <nav id="navbar" class="navbar"></nav>
+
+  <main class="container">
+    <a href="/static/history.html" class="btn btn-outline" style="margin-bottom: 16px;">← Quay lại lịch sử</a>
+
+    <div class="grid-4">
+      <div class="card"><div class="muted">Overall Band</div><div id="r-overall" class="stat-value">-</div></div>
+      <div class="card"><div class="muted">Fluency & Coherence</div><div id="r-fc" class="stat-value">-</div></div>
+      <div class="card"><div class="muted">Lexical Resource</div><div id="r-lr" class="stat-value">-</div></div>
+      <div class="card"><div class="muted">Grammar Accuracy</div><div id="r-gra" class="stat-value">-</div></div>
+    </div>
+
+    <div class="card">
+      <span id="r-part" class="badge">Part 1</span>
+      <h2 id="r-question" style="margin-top: 8px;"></h2>
+      <audio id="r-audio" controls style="width: 100%; margin: 12px 0;"></audio>
+      <h3>Bài nói của bạn (Transcript):</h3>
+      <p id="r-transcript" style="background: #f8fafc; padding: 12px; border-radius: 10px; border: 1px solid var(--border);"></p>
+    </div>
+
+    <div class="card">
+      <h2>Sửa lỗi ngữ pháp</h2>
+      <table>
+        <thead><tr><th>Câu gốc (Sai)</th><th>Sửa lại chuẩn</th><th>Giải thích</th></tr></thead>
+        <tbody id="r-grammar"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Từ vựng nâng cấp (Band 7.5+)</h2>
+      <table>
+        <thead><tr><th>Từ đã dùng</th><th>Nâng cấp đề xuất</th><th>Ví dụ áp dụng</th></tr></thead>
+        <tbody id="r-vocab"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Bài nói mẫu tham khảo (Band 8.0+)</h2>
+      <p id="r-model" style="background: #fff1f2; padding: 14px; border-radius: 10px; border-left: 4px solid var(--primary);"></p>
+    </div>
+  </main>
+
+  <script src="/static/app.js"></script>
+  <script>
+    if (requireAuth()) {
+      renderNavbar("history");
+      loadResult();
+    }
+
+    async function loadResult() {
+      const id = new URLSearchParams(window.location.search).get("id");
+      if (!id) return;
+      const s = await apiFetch(`/api/v1/history/submissions/${id}`);
+      const fb = s.feedback_json || {};
+
+      document.getElementById("r-overall").textContent = Number(s.overall_band).toFixed(1);
+      document.getElementById("r-fc").textContent = Number(s.fluency_score).toFixed(1);
+      document.getElementById("r-lr").textContent = Number(s.lexical_score).toFixed(1);
+      document.getElementById("r-gra").textContent = Number(s.grammar_score).toFixed(1);
+      document.getElementById("r-part").textContent = `Part ${s.topic_part} — ${s.topic_title}`;
+      document.getElementById("r-question").textContent = s.question_text;
+      document.getElementById("r-audio").src = s.audio_path;
+      document.getElementById("r-transcript").textContent = s.transcript;
+      document.getElementById("r-model").textContent = s.model_answer;
+
+      const gList = fb.grammar_corrections || [];
+      document.getElementById("r-grammar").innerHTML = gList.length
+        ? gList.map(g => `<tr><td style="color:#dc2626">${g.original}</td><td style="color:#16a34a; font-weight:600">${g.corrected}</td><td>${g.explanation}</td></tr>`).join("")
+        : `<tr><td colspan="3" class="muted">Không phát hiện lỗi ngữ pháp đáng kể.</td></tr>`;
+
+      const vList = fb.vocabulary_enhancements || [];
+      document.getElementById("r-vocab").innerHTML = vList.length
+        ? vList.map(v => `<tr><td>${v.original_word}</td><td style="color:var(--primary); font-weight:700">${v.recommended_upgrade}</td><td>${v.usage_example}</td></tr>`).join("")
+        : `<tr><td colspan="3" class="muted">Chưa có gợi ý từ vựng.</td></tr>`;
+    }
+  </script>
+</body>
+</html>

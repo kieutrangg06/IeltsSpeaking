@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đăng nhập — IELTS Speaking AI</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <nav id="navbar" class="navbar"></nav>
+
+  <main class="container" style="max-width: 460px;">
+    <div class="card">
+      <div style="display: flex; gap: 10px; margin-bottom: 18px;">
+        <button id="tab-login" class="btn btn-primary" style="flex:1" onclick="switchTab('login')">Đăng nhập</button>
+        <button id="tab-reg" class="btn btn-outline" style="flex:1" onclick="switchTab('register')">Đăng ký</button>
+      </div>
+
+      <div id="msg"></div>
+
+      <!-- Form Đăng nhập -->
+      <form id="login-form">
+        <label>Email</label>
+        <input type="email" id="login-email" required placeholder="demo@example.com" />
+        <label>Mật khẩu</label>
+        <input type="password" id="login-pass" required placeholder="••••••••" />
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Đăng nhập</button>
+      </form>
+
+      <!-- Form Đăng ký -->
+      <form id="reg-form" style="display: none;">
+        <label>Họ và tên</label>
+        <input type="text" id="reg-name" required placeholder="Nguyễn Văn A" />
+        <label>Email</label>
+        <input type="email" id="reg-email" required placeholder="email@example.com" />
+        <label>Mật khẩu (>= 6 ký tự)</label>
+        <input type="password" id="reg-pass" required minlength="6" placeholder="••••••••" />
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Tạo tài khoản</button>
+      </form>
+
+      <hr style="margin: 20px 0; border: none; border-top: 1px solid var(--border);" />
+      <p class="muted" style="margin-bottom: 8px;">Dùng nhanh tài khoản mẫu:</p>
+      <div style="display: flex; gap: 8px;">
+        <button class="btn btn-outline" style="flex:1; font-size:0.85rem;" onclick="fillDemo('demo@example.com', 'Demo123456!')">Thí sinh Demo</button>
+        <button class="btn btn-outline" style="flex:1; font-size:0.85rem;" onclick="fillDemo('admin@example.com', 'Admin123456!')">Admin</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="/static/app.js"></script>
+  <script>
+    renderNavbar();
+
+    function switchTab(mode) {
+      document.getElementById("login-form").style.display = mode === "login" ? "block" : "none";
+      document.getElementById("reg-form").style.display = mode === "register" ? "block" : "none";
+      document.getElementById("tab-login").className = mode === "login" ? "btn btn-primary" : "btn btn-outline";
+      document.getElementById("tab-reg").className = mode === "register" ? "btn btn-primary" : "btn btn-outline";
+      document.getElementById("msg").innerHTML = "";
+    }
+
+    function fillDemo(email, pass) {
+      switchTab("login");
+      document.getElementById("login-email").value = email;
+      document.getElementById("login-pass").value = pass;
+    }
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const res = await apiFetch("/api/v1/auth/login", {
+          method: "POST",
+          body: JSON.stringify({
+            email: document.getElementById("login-email").value,
+            password: document.getElementById("login-pass").value,
+          }),
+        });
+        saveAuth(res.access_token, res.user);
+        window.location.href = res.user.is_admin ? "/static/admin.html" : "/static/dashboard.html";
+      } catch (err) {
+        document.getElementById("msg").innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+      }
+    });
+
+    document.getElementById("reg-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const res = await apiFetch("/api/v1/auth/register", {
+          method: "POST",
+          body: JSON.stringify({
+            full_name: document.getElementById("reg-name").value,
+            email: document.getElementById("reg-email").value,
+            password: document.getElementById("reg-pass").value,
+          }),
+        });
+        saveAuth(res.access_token, res.user);
+        window.location.href = "/static/dashboard.html";
+      } catch (err) {
+        document.getElementById("msg").innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+      }
+    });
+  </script>
+</body>
+</html>

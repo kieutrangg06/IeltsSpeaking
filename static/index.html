@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IELTS Speaking AI</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <nav id="navbar" class="navbar"></nav>
+
+  <main class="container">
+    <div class="card" style="text-align: center; padding: 48px 24px;">
+      <span class="badge">Phòng thi ảo IELTS Speaking 24/7</span>
+      <h1 style="margin-top: 14px; font-size: 2.2rem;">Luyện thi IELTS Speaking Tích hợp AI</h1>
+      <p class="muted" style="max-width: 620px; margin: 12px auto 26px;">
+        Luyện tập đầy đủ Part 1, Part 2 (Cue-card 1p chuẩn bị / 2p nói) và Part 3.
+        Thu âm trực tiếp trên trình duyệt, nhận điểm Band 0.0–9.0, sửa lỗi ngữ pháp và gợi ý bài mẫu Band 8.0+.
+      </p>
+      <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+        <a href="/static/login.html" class="btn btn-primary">Bắt đầu ngay</a>
+        <a href="/static/admin.html" class="btn btn-outline">Cổng Quản trị (Admin)</a>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>1. Thu âm & Nhận diện giọng nói</h3>
+        <p class="muted">Ghi âm trực tiếp bằng micro trình duyệt, hỗ trợ đồng hồ đếm ngược chuẩn phòng thi IELTS.</p>
+      </div>
+      <div class="card">
+        <h3>2. Chấm điểm & Sửa lỗi chi tiết</h3>
+        <p class="muted">Chấm 3 tiêu chí Fluency, Lexical, Grammar kèm giải thích lỗi sai bằng tiếng Việt và bài mẫu Band 8.0+.</p>
+      </div>
+    </div>
+  </main>
+
+  <script src="/static/app.js"></script>
+  <script>
+    if (getToken()) {
+      window.location.href = "/static/dashboard.html";
+    } else {
+      renderNavbar();
+    }
+  </script>
+</body>
+</html>

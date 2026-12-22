@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tổng quan — IELTS Speaking AI</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <nav id="navbar" class="navbar"></nav>
+
+  <main class="container">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px;">
+      <div>
+        <h1>Tổng quan luyện tập</h1>
+        <p class="muted">Theo dõi tiến độ Band điểm IELTS Speaking của bạn</p>
+      </div>
+      <a href="/static/practice.html" class="btn btn-primary">+ Luyện thi ngay</a>
+    </div>
+
+    <div class="grid-4">
+      <div class="card"><div class="muted">Tổng số bài thi</div><div id="st-total" class="stat-value">0</div></div>
+      <div class="card"><div class="muted">Band trung bình</div><div id="st-avg" class="stat-value">0.0</div></div>
+      <div class="card"><div class="muted">Band cao nhất</div><div id="st-best" class="stat-value">0.0</div></div>
+      <div class="card"><div class="muted">Mục tiêu cá nhân</div><div id="st-target" class="stat-value">6.5</div></div>
+    </div>
+
+    <div class="card">
+      <h2>Biểu đồ tiến bộ Band điểm</h2>
+      <canvas id="bandChart" height="90"></canvas>
+    </div>
+
+    <div class="card">
+      <h2>Bài thi gần đây</h2>
+      <table>
+        <thead><tr><th>Ngày</th><th>Part</th><th>Câu hỏi</th><th>Overall</th><th></th></tr></thead>
+        <tbody id="recent-body"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script src="/static/app.js"></script>
+  <script>
+    if (requireAuth()) {
+      renderNavbar("dashboard");
+      loadDashboard();
+    }
+
+    async function loadDashboard() {
+      const stats = await apiFetch("/api/v1/history/stats");
+      document.getElementById("st-total").textContent = stats.total_practices;
+      document.getElementById("st-avg").textContent = stats.average_band.toFixed(1);
+      document.getElementById("st-best").textContent = stats.best_band.toFixed(1);
+      document.getElementById("st-target").textContent = stats.target_band.toFixed(1);
+
+      if (stats.progress_chart.length > 0) {
+        new Chart(document.getElementById("bandChart"), {
+          type: "line",
+          data: {
+            labels: stats.progress_chart.map((p, i) => `Bài ${i + 1} (${p.date})`),
+            datasets: [
+              { label: "Overall Band", data: stats.progress_chart.map(p => p.overall_band), borderColor: "#a6192e", tension: 0.3 },
+              { label: "Fluency", data: stats.progress_chart.map(p => p.fluency_score), borderColor: "#2563eb", tension: 0.3 },
+              { label: "Lexical", data: stats.progress_chart.map(p => p.lexical_score), borderColor: "#16a34a", tension: 0.3 },
+            ],
+          },
+          options: { scales: { y: { min: 0, max: 9 } } },
+        });
+      }
+
+      const subs = await apiFetch("/api/v1/history/submissions");
+      const tbody = document.getElementById("recent-body");
+      tbody.innerHTML = subs.slice(0, 5).map(s => `
+        <tr>
+          <td>${s.created_at.slice(0, 10)}</td>
+          <td><span class="badge">Part ${s.topic_part}</span></td>
+          <td>${s.question_text.slice(0, 60)}...</td>
+          <td><strong>${Number(s.overall_band).toFixed(1)}</strong></td>
+          <td><a href="/static/result.html?id=${s.id}">Xem chi tiết</a></td>
+        </tr>
+      `).join("") || `<tr><td colspan="5" class="muted">Chưa có bài thi nào.</td></tr>`;
+    }
+  </script>
+</body>
+</html>
