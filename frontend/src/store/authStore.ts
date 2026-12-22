@@ -1,103 +1,88 @@
-import { create } from "zustand";
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
 import { User } from "@/types";
 import { authApi } from "@/lib/api";
 
-interface AuthState {
-  user: User | null;
-  token: string | null;
-  isLoading: boolean;
-  isAuthenticated: boolean;
-  setAuth: (user: User, token: string) => void;
-  updateUser: (user: Partial<User>) => void;
-  logout: () => void;
-  initAuth: () => Promise<void>;
+// Hook quản lý đăng nhập đơn giản bằng localStorage (không cần thư viện Zustand)
+const AUTH_EVENT = "ielts_auth_change";
+
+function readStoredAuth() {
+  if (typeof window === "undefined") {
+    return { user: null as User | null, token: null as string | null, isAuthenticated: false };
+  }
+  const token = localStorage.getItem("ielts_ai_token");
+  const userStr = localStorage.getItem("ielts_ai_user");
+  let user: User | null = null;
+  if (userStr) {
+    try { user = JSON.parse(userStr) as User; } catch {}
+  }
+  return { user, token, isAuthenticated: Boolean(token) };
 }
 
-export const useAuthStore = create<AuthState>((set, get) => ({
-  user: null,
-  token: null,
-  isLoading: true,
-  isAuthenticated: false,
+export function useAuthStore() {
+  const [state, setState] = useState<{
+    user: User | null;
+    token: string | null;
+    isLoading: boolean;
+    isAuthenticated: boolean;
+  }>(() => ({ ...readStoredAuth(), isLoading: true }));
 
-  setAuth: (user: User, token: string) => {
-    if (typeof window !== "undefined") {
-      localStorage.setItem("ielts_ai_token", token);
-      localStorage.setItem("ielts_ai_user", JSON.stringify(user));
-    }
-    set({ user, token, isAuthenticated: true, isLoading: false });
-  },
+  useEffect(() => {
+    const sync = () => setState({ ...readStoredAuth(), isLoading: false });
+    sync();
+    window.addEventListener(AUTH_EVENT, sync);
+    return () => window.removeEventListener(AUTH_EVENT, sync);
+  }, []);
 
-  updateUser: (updatedFields: Partial<User>) => {
-    const current = get().user;
+  const setAuth = useCallback((user: User, token: string) => {
+    localStorage.setItem("ielts_ai_token", token);
+    localStorage.setItem("ielts_ai_user", JSON.stringify(user));
+    setState({ user, token, isAuthenticated: true, isLoading: false });
+    window.dispatchEvent(new Event(AUTH_EVENT));
+  }, []);
+
+  const updateUser = useCallback((updatedFields: Partial<User>) => {
+    const current = readStoredAuth().user;
     if (current) {
       const newUser = { ...current, ...updatedFields };
-      if (typeof window !== "undefined") {
-        localStorage.setItem("ielts_ai_user", JSON.stringify(newUser));
-      }
-      set({ user: newUser });
+      localStorage.setItem("ielts_ai_user", JSON.stringify(newUser));
+      setState((prev) => ({ ...prev, user: newUser }));
+      window.dispatchEvent(new Event(AUTH_EVENT));
     }
-  },
+  }, []);
 
-  logout: () => {
-    if (typeof window !== "undefined") {
-      localStorage.removeItem("ielts_ai_token");
-      localStorage.removeItem("ielts_ai_user");
-    }
-    set({ user: null, token: null, isAuthenticated: false, isLoading: false });
-  },
+  const logout = useCallback(() => {
+    localStorage.removeItem("ielts_ai_token");
+    localStorage.removeItem("ielts_ai_user");
+    setState({ user: null, token: null, isAuthenticated: false, isLoading: false });
+    window.dispatchEvent(new Event(AUTH_EVENT));
+  }, []);
 
-  initAuth: async () => {
-    if (typeof window === "undefined") {
-      set({ isLoading: false });
-      return;
-    }
-
-    const token = localStorage.getItem("ielts_ai_token");
-    const storedUserStr = localStorage.getItem("ielts_ai_user");
-
+  const initAuth = useCallback(async () => {
+    const { token, user } = readStoredAuth();
     if (!token) {
-      set({ user: null, token: null, isAuthenticated: false, isLoading: false });
+      setState({ user: null, token: null, isAuthenticated: false, isLoading: false });
       return;
     }
-
-    // Set optimistic state from localStorage
-    let currentUser: User | null = null;
-    if (storedUserStr) {
-      try {
-        currentUser = JSON.parse(storedUserStr) as User;
-        set({ user: currentUser, token, isAuthenticated: true });
-      } catch (e) {
-        console.error("Failed to parse stored user", e);
-      }
-    }
-
-    // Bypass server check for demo mock token
     if (token === "demo-token-bypass" || token === "admin-token-bypass") {
-      set({ user: currentUser, token, isAuthenticated: true, isLoading: false });
+      setState({ user, token, isAuthenticated: true, isLoading: false });
       return;
     }
-
-    // Validate with backend
     try {
       const me = await authApi.getMe();
       localStorage.setItem("ielts_ai_user", JSON.stringify(me));
-      set({ user: me, token, isAuthenticated: true, isLoading: false });
+      setState({ user: me, token, isAuthenticated: true, isLoading: false });
     } catch (err: any) {
-      if (err.response?.status === 401) {
-        // Genuine 401: Token expired
-        console.warn("Auth token expired on server:", err);
+      if (err?.response?.status === 401) {
         localStorage.removeItem("ielts_ai_token");
         localStorage.removeItem("ielts_ai_user");
-        set({ user: null, token: null, isAuthenticated: false, isLoading: false });
+        setState({ user: null, token: null, isAuthenticated: false, isLoading: false });
       } else {
-        // Network connection error: Keep stored user session so user is not kicked out
-        console.warn("Backend server not reachable, maintaining local session.");
-        if (currentUser) {
-          set({ user: currentUser, token, isAuthenticated: true, isLoading: false });
-        } else {
-          set({ isLoading: false });
-        }
+        setState({ user, token, isAuthenticated: Boolean(user), isLoading: false });
       }
     }
-  },
-}));
+  }, []);
+
+  return { ...state, setAuth, updateUser, logout, initAuth };
+}

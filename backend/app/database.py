@@ -1,44 +1,65 @@
 import os
-from typing import Any, Generator
-from sqlalchemy import create_engine
-from sqlalchemy.orm import DeclarativeBase, Session, declared_attr, sessionmaker
-from app.config import settings
+import sqlite3
+
+BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DB_PATH = os.path.join(BACKEND_DIR, "ielts_ai.db")
 
 
-class Base(DeclarativeBase):
-    id: Any
-    __name__: str
-
-    @declared_attr.directive
-    def __tablename__(cls) -> str:
-        return cls.__name__.lower() + "s"
-
-
-db_url = settings.DATABASE_URL
-connect_args = {}
-
-if db_url.startswith("sqlite"):
-    connect_args = {"check_same_thread": False}
-    if db_url.startswith("sqlite:///") and not db_url.startswith("sqlite:////") and ":/" not in db_url[10:]:
-        backend_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        rel_sub = db_url[10:].lstrip("./\\")
-        abs_db = os.path.join(backend_root, rel_sub).replace("\\", "/")
-        db_url = f"sqlite:///{abs_db}"
-else:
-    connect_args = {"connect_timeout": 3}
-
-engine = create_engine(
-    db_url,
-    connect_args=connect_args,
-    pool_pre_ping=True
-)
-
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+def get_db():
+    """Mở kết nối SQLite thuần (trả dữ liệu dạng dict-like)."""
+    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON;")
+    return conn
 
 
-def get_db() -> Generator[Session, None, None]:
-    db: Session = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+def init_db():
+    """Tạo 4 bảng chính nếu chưa tồn tại."""
+    conn = get_db()
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS users (
+            id TEXT PRIMARY KEY,
+            email TEXT UNIQUE NOT NULL,
+            hashed_password TEXT NOT NULL,
+            full_name TEXT NOT NULL,
+            target_band REAL NOT NULL DEFAULT 6.5,
+            is_admin INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS topics (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            part INTEGER NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS questions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            topic_id INTEGER NOT NULL,
+            question_text TEXT NOT NULL,
+            cue_card_points TEXT,
+            sample_ideas TEXT,
+            FOREIGN KEY (topic_id) REFERENCES topics(id) ON DELETE CASCADE
+        );
+
+        CREATE TABLE IF NOT EXISTS submissions (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            question_id INTEGER NOT NULL,
+            audio_path TEXT NOT NULL,
+            transcript TEXT NOT NULL,
+            overall_band REAL NOT NULL,
+            fluency_score REAL NOT NULL,
+            lexical_score REAL NOT NULL,
+            grammar_score REAL NOT NULL,
+            feedback_json TEXT NOT NULL,
+            model_answer TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE
+        );
+        """
+    )
+    conn.commit()
+    conn.close()

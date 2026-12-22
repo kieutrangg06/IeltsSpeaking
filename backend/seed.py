@@ -1,464 +1,171 @@
-"""Database seed script for IELTS Speaking AI.
-Inserts demo account, topics, questions for Part 1, 2, 3, and demo submissions.
-"""
+"""Tạo dữ liệu mẫu cho hệ thống IELTS Speaking AI (dùng sqlite3 thuần)."""
+import json
 import uuid
 from datetime import datetime, timedelta, timezone
-from app.config import get_password_hash
-from app.database import Base, SessionLocal, engine
-from app.models import Question, Submission, Topic, User
+import bcrypt
+from app.database import get_db, init_db
+
+
+def hash_password(password: str) -> str:
+    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt(rounds=12)).decode("utf-8")
 
 
 def run_seed():
-    print("Ensuring database tables exist...")
-    Base.metadata.create_all(bind=engine)
+    init_db()
+    conn = get_db()
+    cur = conn.cursor()
+    now = datetime.now(timezone.utc).isoformat()
 
-    db = SessionLocal()
-    try:
-        # 1. Create Demo Candidate (Student) User
-        demo_user = db.query(User).filter(User.email == "demo@example.com").first()
-        if not demo_user:
-            demo_user = User(
-                id=uuid.uuid4(),
-                email="demo@example.com",
-                hashed_password=get_password_hash("Demo123456!"),
-                full_name="Demo Candidate",
-                target_band=7.5,
-                is_admin=False
+    demo = cur.execute("SELECT * FROM users WHERE email = ?", ("demo@example.com",)).fetchone()
+    if not demo:
+        demo_id = str(uuid.uuid4())
+        cur.execute(
+            "INSERT INTO users (id, email, hashed_password, full_name, target_band, is_admin, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (demo_id, "demo@example.com", hash_password("Demo123456!"), "Demo Candidate", 7.5, 0, now),
+        )
+        print("[Seed] Created demo user: demo@example.com")
+    else:
+        demo_id = demo["id"]
+
+    admin = cur.execute("SELECT * FROM users WHERE email = ?", ("admin@example.com",)).fetchone()
+    if not admin:
+        cur.execute(
+            "INSERT INTO users (id, email, hashed_password, full_name, target_band, is_admin, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (str(uuid.uuid4()), "admin@example.com", hash_password("Admin123456!"), "Quản trị viên Hệ thống", 8.5, 1, now),
+        )
+        print("[Seed] Created admin user: admin@example.com")
+
+    if cur.execute("SELECT COUNT(*) FROM topics").fetchone()[0] > 0:
+        conn.commit()
+        conn.close()
+        print("[Seed] Topics already exist.")
+        return
+
+    part1_data = [
+        ("Work", [
+            ("What do you do? Do you work or are you a student?", "State your occupation, company/field, main responsibilities."),
+            ("What do you enjoy most about your current job?", "Mention creative freedom, supportive colleagues, problem-solving."),
+            ("What are your responsibilities at work?", "List 2-3 daily tasks like collaborating with teammates or analyzing data."),
+            ("Do you plan to continue doing this work in the future?", "Discuss career advancement or long-term industry vision."),
+        ]),
+        ("Study", [
+            ("What is your major and why did you choose it?", "Explain the academic discipline, career prospects, and personal passion."),
+            ("What do you find most challenging about your studies?", "Discuss complex technical concepts or time management."),
+            ("Do you prefer studying alone or in a group?", "Contrast focus when solo vs brainstorming in groups."),
+        ]),
+        ("Accommodation", [
+            ("Do you live in a house or an apartment?", "Describe location, floor layout, comfort, and natural lighting."),
+            ("What is your favorite room in your home?", "Mention bedroom or balcony, aesthetic vibes, peace and relaxation."),
+            ("Is there anything you would like to change about your home?", "Mention extra space, larger windows, or modern kitchen."),
+        ]),
+        ("Hometown", [
+            ("Where is your hometown located?", "Give geographical location, population, and scenery."),
+            ("What do you like most about your hometown?", "Highlight cuisine, scenic spots, friendly community."),
+            ("Has your hometown changed much since you were a child?", "Mention infrastructure expansion, high-rises, and transportation."),
+        ]),
+        ("Weather", [
+            ("What kind of weather do you enjoy the most?", "Talk about cool autumn or breezy spring and outdoor activities."),
+            ("Does the weather ever affect your mood or daily routine?", "Explain how sunny days boost energy while rain promotes indoor reading."),
+            ("Do you prefer hot or cold weather?", "Compare layering warm clothes vs sunny beach outings."),
+        ]),
+        ("Hobbies & Free Time", [
+            ("What do you usually like to do in your spare time?", "Talk about reading, playing an instrument, jogging, or gaming."),
+            ("Did you have the same hobbies when you were younger?", "Recall childhood pastimes vs adult hobbies."),
+            ("Is it important for people to have leisure activities?", "Emphasize work-life balance and stress reduction."),
+        ]),
+        ("Technology", [
+            ("What electronic device do you use the most often?", "Discuss smartphone or laptop utility for learning and communication."),
+            ("Do you find it easy to adapt to new technological devices?", "Describe intuition with modern interfaces and willingness to learn."),
+            ("How has technology changed the way people stay in touch?", "Contrast traditional letters with instant messaging and video calls."),
+        ]),
+    ]
+
+    first_q_id = None
+    for title, questions in part1_data:
+        cur.execute("INSERT INTO topics (title, part) VALUES (?, ?)", (title, 1))
+        topic_id = cur.lastrowid
+        for q_text, ideas in questions:
+            cur.execute(
+                "INSERT INTO questions (topic_id, question_text, cue_card_points, sample_ideas) VALUES (?, ?, ?, ?)",
+                (topic_id, q_text, None, ideas),
             )
-            db.add(demo_user)
-            db.commit()
-            db.refresh(demo_user)
-            print(f"[Seed] Created demo candidate user: {demo_user.email}")
-        else:
-            if demo_user.is_admin:
-                demo_user.is_admin = False
-                db.commit()
-            print(f"[Seed] Demo candidate user already exists (is_admin=False): {demo_user.email}")
+            if first_q_id is None:
+                first_q_id = cur.lastrowid
 
-        # 2. Create System Admin User
-        admin_user = db.query(User).filter(User.email == "admin@example.com").first()
-        if not admin_user:
-            admin_user = User(
-                id=uuid.uuid4(),
-                email="admin@example.com",
-                hashed_password=get_password_hash("Admin123456!"),
-                full_name="Quản trị viên Hệ thống",
-                target_band=8.5,
-                is_admin=True
+    part2_and_3 = [
+        ("A Useful Piece of Technology", "Describe a useful piece of technology you own.",
+         ["What it is and when you bought it", "How frequently you use it", "What features make it convenient", "And explain why it is essential to your life"],
+         "Mention laptop or noise-cancelling headphones and how it boosts productivity.",
+         [("How do you think artificial intelligence will transform higher education in the next decade?", "Discuss personalized tutoring and academic integrity."),
+          ("Do elderly people face significant barriers when adopting digital technologies?", "Discuss complex interfaces and accessibility."),
+          ("Are individuals becoming excessively dependent on smart devices?", "Examine reduced attention spans and digital amnesia.")]),
+        ("An Energetic Person You Know", "Describe an energetic person you know.",
+         ["Who this person is and how you know them", "What activities they regularly engage in", "Why they possess so much vitality", "And explain how being around them influences you"],
+         "Choose a friend or mentor; highlight their morning routine and positive mindset.",
+         [("Why do some people naturally seem to have much higher energy levels than others?", "Consider genetics, exercise, diet, and sleep."),
+          ("How important is enthusiasm in leadership and management?", "Explain how inspiring leaders boost team morale."),
+          ("Can maintaining a relentless high-energy lifestyle lead to burnout?", "Highlight chronic exhaustion and recovery.")]),
+        ("A Memorable Holiday Destination", "Describe a place you visited on holiday that you would like to recommend.",
+         ["Where this place is located", "Who you travelled with and when", "What unique attractions or activities you experienced", "And explain why you would strongly recommend it"],
+         "Describe Hoi An or Sapa, highlighting scenery and local cuisine.",
+         [("What environmental impacts does mass tourism generate on fragile natural destinations?", "Discuss waste accumulation and over-tourism."),
+          ("How does domestic travel benefit the economic vitality of rural communities?", "Explain revenue for local homestays and craftsmen."),
+          ("Do you believe virtual reality tours could ever replace physical travel?", "Argue VR cannot replicate sensory immersion.")]),
+        ("A Difficult Skill You Mastered", "Describe a difficult skill that you learned successfully.",
+         ["What skill it was and when you started learning it", "How you learned it and who helped you", "What obstacles you encountered during the process", "And explain how you felt once you mastered it"],
+         "Mention public speaking or programming; emphasize perseverance.",
+         [("Is it true that children acquire complex skills much more effortlessly than adults?", "Discuss neuroplasticity and fearlessness."),
+          ("Which skill will be most crucial for the future workforce in an AI-driven economy?", "Emphasize adaptive learning and problem-solving."),
+          ("Why do many individuals abandon new learning endeavors after a few weeks?", "Explain unrealistic expectations.")]),
+        ("An Environmental Project You Support", "Describe an environmental initiative or project you know about.",
+         ["What the project aims to accomplish", "How you learned about this initiative", "What specific actions volunteers or organizations take", "And explain why this project is valuable for the community"],
+         "Mention reforestation, plastic clean-up, or renewable energy campaigns.",
+         [("Should environmental protection be primarily the responsibility of governments or individuals?", "Advocate for both policies and personal habits."),
+          ("How can schools effectively instill environmental stewardship in young students?", "Suggest recycling competitions and nature expeditions."),
+          ("Are consumer boycotts against polluting corporations effective in driving corporate sustainability?", "Analyze economic pressure on brand reputation.")]),
+    ]
+
+    for title, task, points, cue_ideas, p3_list in part2_and_3:
+        cur.execute("INSERT INTO topics (title, part) VALUES (?, ?)", (title, 2))
+        p2_id = cur.lastrowid
+        cue_text = f"{task}\n\nYou should say:\n" + "\n".join(f"- {pt}" for pt in points)
+        cur.execute("INSERT INTO questions (topic_id, question_text, cue_card_points, sample_ideas) VALUES (?, ?, ?, ?)",
+                    (p2_id, cue_text, json.dumps(points, ensure_ascii=False), cue_ideas))
+
+        cur.execute("INSERT INTO topics (title, part) VALUES (?, ?)", (f"Discussion: {title}", 3))
+        p3_id = cur.lastrowid
+        for q_text, ideas in p3_list:
+            cur.execute("INSERT INTO questions (topic_id, question_text, cue_card_points, sample_ideas) VALUES (?, ?, ?, ?)",
+                        (p3_id, q_text, None, ideas))
+
+    if first_q_id:
+        samples = [
+            (6, 6.0, 6.0, 5.5, 6.5, "I am working as a programmer. It is quite interesting but sometimes difficult with deadline.",
+             [{"original": "difficult with deadline", "corrected": "challenging to meet tight deadlines", "explanation": "Dùng tính từ 'challenging' và cụm collocation chuẩn xác hơn."}]),
+            (4, 6.5, 6.5, 6.5, 6.5, "I really enjoy my daily job because it give me opportunities to learn advanced frameworks.",
+             [{"original": "it give me", "corrected": "it gives me", "explanation": "Chia ngôi thứ ba số ít 'gives'."}]),
+            (1, 7.0, 7.0, 7.0, 7.0, "Currently, I am serving as a junior software engineer at an emerging tech company in Hanoi.", []),
+        ]
+        model_ans = "As a junior software engineer, my day-to-day work centers around designing resilient web systems and collaborating with multidisciplinary product teams."
+        for days_ago, ov, fc, lr, gra, trans, corr in samples:
+            fb = {
+                "overall_band": ov,
+                "criteria_scores": {"fluency_and_coherence": fc, "lexical_resource": lr, "grammatical_accuracy": gra},
+                "grammar_corrections": corr,
+                "vocabulary_enhancements": [{"original_word": "quite interesting", "recommended_upgrade": "deeply stimulating", "usage_example": "The role has proven to be deeply stimulating."}],
+                "model_answer": model_ans,
+            }
+            created_at = (datetime.now(timezone.utc) - timedelta(days=days_ago)).isoformat()
+            cur.execute(
+                """INSERT INTO submissions (id, user_id, question_id, audio_path, transcript, overall_band, fluency_score, lexical_score, grammar_score, feedback_json, model_answer, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (str(uuid.uuid4()), demo_id, first_q_id, "/uploads/demo_sample.webm", trans, ov, fc, lr, gra, json.dumps(fb, ensure_ascii=False), model_ans, created_at),
             )
-            db.add(admin_user)
-            db.commit()
-            db.refresh(admin_user)
-            print(f"[Seed] Created system admin user: {admin_user.email}")
-        else:
-            if not admin_user.is_admin:
-                admin_user.is_admin = True
-                db.commit()
-            print(f"[Seed] System admin user already exists (is_admin=True): {admin_user.email}")
 
-        # Check if topics already seeded
-        existing_topics_count = db.query(Topic).count()
-        if existing_topics_count > 0:
-            print(f"[Seed] Topics already seeded ({existing_topics_count} found). Skipping questions insertion.")
-            return
-
-        print("[Seed] Populating IELTS Topics and Question Bank...")
-
-        # PART 1 TOPICS & QUESTIONS
-        part1_data = [
-            {
-                "topic": "Work",
-                "part": 1,
-                "questions": [
-                    {
-                        "text": "What do you do? Do you work or are you a student?",
-                        "ideas": "State your occupation, company/field, main responsibilities, and how long you have been working there."
-                    },
-                    {
-                        "text": "What do you enjoy most about your current job?",
-                        "ideas": "Mention creative freedom, supportive colleagues, problem-solving, or impact of your work."
-                    },
-                    {
-                        "text": "What are your responsibilities at work?",
-                        "ideas": "List 2-3 daily tasks like collaborating with team members, analyzing data, or building software features."
-                    },
-                    {
-                        "text": "Do you plan to continue doing this work in the future?",
-                        "ideas": "Discuss career advancement, specializations, or long-term industry vision."
-                    }
-                ]
-            },
-            {
-                "topic": "Study",
-                "part": 1,
-                "questions": [
-                    {
-                        "text": "What is your major and why did you choose it?",
-                        "ideas": "Explain the academic discipline, career prospects, and personal passion."
-                    },
-                    {
-                        "text": "What do you find most challenging about your studies?",
-                        "ideas": "Discuss complex technical concepts, time management, or rigorous exam schedules."
-                    },
-                    {
-                        "text": "Do you prefer studying alone or in a group?",
-                        "ideas": "Contrast focus/concentration when solo vs brainstorming and mutual motivation in groups."
-                    }
-                ]
-            },
-            {
-                "topic": "Accommodation",
-                "part": 1,
-                "questions": [
-                    {
-                        "text": "Do you live in a house or an apartment?",
-                        "ideas": "Describe location, floor layout, comfort, and natural lighting."
-                    },
-                    {
-                        "text": "What is your favorite room in your home?",
-                        "ideas": "Mention bedroom or balcony, aesthetic vibes, peace and relaxation."
-                    },
-                    {
-                        "text": "Is there anything you would like to change about your home?",
-                        "ideas": "Mention extra space, larger windows, modern kitchen appliances, or closer proximity to parks."
-                    }
-                ]
-            },
-            {
-                "topic": "Hometown",
-                "part": 1,
-                "questions": [
-                    {
-                        "text": "Where is your hometown located?",
-                        "ideas": "Give geographical location, population, and whether it is coastal, mountainous, or metropolitan."
-                    },
-                    {
-                        "text": "What do you like most about your hometown?",
-                        "ideas": "Highlight cuisine, scenic spots, friendly community, or slower pace of life."
-                    },
-                    {
-                        "text": "Has your hometown changed much since you were a child?",
-                        "ideas": "Mention infrastructure expansion, high-rises, commercial centers, and transportation."
-                    }
-                ]
-            },
-            {
-                "topic": "Weather",
-                "part": 1,
-                "questions": [
-                    {
-                        "text": "What kind of weather do you enjoy the most?",
-                        "ideas": "Talk about cool autumn or breezy spring, outdoor activities, and pleasant mood."
-                    },
-                    {
-                        "text": "Does the weather ever affect your mood or daily routine?",
-                        "ideas": "Explain seasonal affective feelings: sunny days boost vitality while gloomy rain promotes cozy indoor reading."
-                    },
-                    {
-                        "text": "Do you prefer hot or cold weather?",
-                        "ideas": "Compare layering warm comfortable clothes vs outdoor swimming and sunny beach outings."
-                    }
-                ]
-            },
-            {
-                "topic": "Hobbies & Free Time",
-                "part": 1,
-                "questions": [
-                    {
-                        "text": "What do you usually like to do in your spare time?",
-                        "ideas": "Talk about reading non-fiction, playing an instrument, jogging, or gaming."
-                    },
-                    {
-                        "text": "Did you have the same hobbies when you were younger?",
-                        "ideas": "Recall childhood pastimes like football or painting vs adult hobbies."
-                    },
-                    {
-                        "text": "Is it important for people to have leisure activities?",
-                        "ideas": "Emphasize mental decompression, work-life balance, and stress reduction."
-                    }
-                ]
-            },
-            {
-                "topic": "Technology",
-                "part": 1,
-                "questions": [
-                    {
-                        "text": "What electronic device do you use the most often?",
-                        "ideas": "Discuss smartphone or laptop, utility for productivity, learning, and communication."
-                    },
-                    {
-                        "text": "Do you find it easy to adapt to new technological devices?",
-                        "ideas": "Describe intuition with modern user interfaces and willingness to explore digital tools."
-                    },
-                    {
-                        "text": "How has technology changed the way people stay in touch?",
-                        "ideas": "Contrast traditional letters/calls with instant messaging, video conferencing, and social feeds."
-                    }
-                ]
-            }
-        ]
-
-        # Insert Part 1
-        first_q_id = None
-        for t_info in part1_data:
-            topic = Topic(title=t_info["topic"], part=t_info["part"])
-            db.add(topic)
-            db.flush()
-            for q_info in t_info["questions"]:
-                q = Question(
-                    topic_id=topic.id,
-                    question_text=q_info["text"],
-                    sample_ideas=q_info["ideas"]
-                )
-                db.add(q)
-                db.flush()
-                if first_q_id is None:
-                    first_q_id = q.id
-
-        # PART 2 CUE CARDS & PART 3 EXPANSIONS
-        part2_and_3_data = [
-            {
-                "title": "A Useful Piece of Technology",
-                "cue_card": {
-                    "task": "Describe a useful piece of technology you own.",
-                    "points": [
-                        "What it is and when you bought it",
-                        "How frequently you use it",
-                        "What features make it convenient",
-                        "And explain why it is essential to your life"
-                    ]
-                },
-                "cue_ideas": "Mention laptop or noise-cancelling headphones. Describe how it streamlines research, multitasking, remote communication, and daily productivity.",
-                "part3_questions": [
-                    {
-                        "text": "How do you think artificial intelligence will transform higher education in the next decade?",
-                        "ideas": "Discuss hyper-personalized tutoring, automated grading, but also challenges regarding academic integrity and critical thinking."
-                    },
-                    {
-                        "text": "Do elderly people face significant barriers when adopting digital technologies?",
-                        "ideas": "Discuss complex interfaces, small fonts, cognitive overload, and the need for user-friendly accessibility design."
-                    },
-                    {
-                        "text": "Are individuals becoming excessively dependent on smart devices?",
-                        "ideas": "Examine diminished memory retention (digital amnesia), reduced attention spans, and social alienation."
-                    }
-                ]
-            },
-            {
-                "title": "An Energetic Person You Know",
-                "cue_card": {
-                    "task": "Describe an energetic person you know.",
-                    "points": [
-                        "Who this person is and how you know them",
-                        "What activities they regularly engage in",
-                        "Why they possess so much vitality",
-                        "And explain how being around them influences you"
-                    ]
-                },
-                "cue_ideas": "Choose a friend, mentor, or family member. Highlight their morning routine, positive mindset, passion for fitness, and contagious enthusiasm.",
-                "part3_questions": [
-                    {
-                        "text": "Why do some people naturally seem to have much higher energy levels than others?",
-                        "ideas": "Consider genetics, consistent exercise, nutritious diets, quality sleep, and psychological purpose."
-                    },
-                    {
-                        "text": "How important is enthusiasm in leadership and management?",
-                        "ideas": "Explain how inspiring leaders boost morale, galvanize team spirit, and navigate setbacks with optimism."
-                    },
-                    {
-                        "text": "Can maintaining a relentless high-energy lifestyle lead to burnout?",
-                        "ideas": "Highlight chronic exhaustion, emotional fatigue, and the imperative of mindful rest and recovery."
-                    }
-                ]
-            },
-            {
-                "title": "A Memorable Holiday Destination",
-                "cue_card": {
-                    "task": "Describe a place you visited on holiday that you would like to recommend.",
-                    "points": [
-                        "Where this place is located",
-                        "Who you travelled with and when",
-                        "What unique attractions or activities you experienced",
-                        "And explain why you would strongly recommend it"
-                    ]
-                },
-                "cue_ideas": "Describe an eco-tourism retreat or historic city like Hoi An or Sapa. Highlight architectural preservation, culinary delights, and tranquil scenery.",
-                "part3_questions": [
-                    {
-                        "text": "What environmental impacts does mass tourism generate on fragile natural destinations?",
-                        "ideas": "Discuss waste accumulation, coral reef degradation, commercialization of heritage sites, and over-tourism."
-                    },
-                    {
-                        "text": "How does domestic travel benefit the economic vitality of rural communities?",
-                        "ideas": "Explain revenue generation for local homestays, artisanal craftsmen, and preservation of indigenous traditions."
-                    },
-                    {
-                        "text": "Do you believe virtual reality tours could ever replace physical travel?",
-                        "ideas": "Argue that while VR provides visual glimpses, it cannot replicate sensory immersion, authentic tasting, or personal serendipity."
-                    }
-                ]
-            },
-            {
-                "title": "A Difficult Skill You Mastered",
-                "cue_card": {
-                    "task": "Describe a difficult skill that you learned successfully.",
-                    "points": [
-                        "What skill it was and when you started learning it",
-                        "How you learned it and who helped you",
-                        "What obstacles you encountered during the process",
-                        "And explain how you felt once you mastered it"
-                    ]
-                },
-                "cue_ideas": "Mention public speaking, software programming, or playing a musical instrument. Emphasize deliberate practice, perseverance, and triumph over failure.",
-                "part3_questions": [
-                    {
-                        "text": "Is it true that children acquire complex skills much more effortlessly than adults?",
-                        "ideas": "Discuss neuroplasticity, fearlessness of making errors, and playful immersive learning environments."
-                    },
-                    {
-                        "text": "Which skill will be most crucial for the future workforce in an AI-driven economy?",
-                        "ideas": "Emphasize adaptive learning, emotional intelligence, ethical decision-making, and creative problem-solving."
-                    },
-                    {
-                        "text": "Why do many individuals abandon new learning endeavors after a few weeks?",
-                        "ideas": "Explain the frustration curve, unrealistic expectations of overnight success, and lack of structured accountability."
-                    }
-                ]
-            },
-            {
-                "title": "An Environmental Project You Support",
-                "cue_card": {
-                    "task": "Describe an environmental initiative or project you know about.",
-                    "points": [
-                        "What the project aims to accomplish",
-                        "How you learned about this initiative",
-                        "What specific actions volunteers or organizations take",
-                        "And explain why this project is valuable for the community"
-                    ]
-                },
-                "cue_ideas": "Mention community mangrove reforestation, urban plastic clean-up, or renewable energy awareness campaigns.",
-                "part3_questions": [
-                    {
-                        "text": "Should environmental protection be primarily the responsibility of governments or individuals?",
-                        "ideas": "Advocate for dual synergy: legislative policies and carbon taxes combined with grassroots consumer habits."
-                    },
-                    {
-                        "text": "How can schools effectively instill environmental stewardship in young students?",
-                        "ideas": "Suggest experiential learning, recycling competitions, botanical gardens, and outdoor nature expeditions."
-                    },
-                    {
-                        "text": "Are consumer boycotts against polluting corporations effective in driving corporate sustainability?",
-                        "ideas": "Analyze economic pressure on brand reputation versus greenwashing tactics."
-                    }
-                ]
-            }
-        ]
-
-        # Insert Part 2 & Part 3
-        for item in part2_and_3_data:
-            # Topic for Part 2
-            p2_topic = Topic(title=item["title"], part=2)
-            db.add(p2_topic)
-            db.flush()
-
-            cue_text = f"{item['cue_card']['task']}\n\nYou should say:\n" + "\n".join(f"- {pt}" for pt in item["cue_card"]["points"])
-            db.add(Question(
-                topic_id=p2_topic.id,
-                question_text=cue_text,
-                cue_card_points=item["cue_card"]["points"],
-                sample_ideas=item["cue_ideas"]
-            ))
-
-            # Topic for Part 3
-            p3_topic = Topic(title=f"Discussion: {item['title']}", part=3)
-            db.add(p3_topic)
-            db.flush()
-
-            for p3_q in item["part3_questions"]:
-                db.add(Question(
-                    topic_id=p3_topic.id,
-                    question_text=p3_q["text"],
-                    sample_ideas=p3_q["ideas"]
-                ))
-
-        db.commit()
-        print("[Seed] Part 1, Part 2, and Part 3 successfully populated!")
-
-        # 3. Create initial demo submissions for demo user so charts look great out-of-the-box!
-        if first_q_id and demo_user:
-            past_submissions = [
-                {
-                    "days_ago": 6,
-                    "overall": 6.0,
-                    "fc": 6.0,
-                    "lr": 5.5,
-                    "gra": 6.5,
-                    "transcript": "I am working as a programmer. It is quite interesting but sometimes difficult with deadline.",
-                    "corrections": [
-                        {"original": "difficult with deadline", "corrected": "challenging to meet tight deadlines", "explanation": "Dùng tính từ 'challenging' và cụm collocation chuẩn xác hơn."}
-                    ]
-                },
-                {
-                    "days_ago": 4,
-                    "overall": 6.5,
-                    "fc": 6.5,
-                    "lr": 6.5,
-                    "gra": 6.5,
-                    "transcript": "I really enjoy my daily job because it give me opportunities to learn advanced frameworks.",
-                    "corrections": [
-                        {"original": "it give me", "corrected": "it gives me", "explanation": "Chia ngôi thứ ba số ít 'gives'."}
-                    ]
-                },
-                {
-                    "days_ago": 1,
-                    "overall": 7.0,
-                    "fc": 7.0,
-                    "lr": 7.0,
-                    "gra": 7.0,
-                    "transcript": "Currently, I am serving as a junior software engineer at an emerging tech company in Hanoi.",
-                    "corrections": []
-                }
-            ]
-
-            for s_data in past_submissions:
-                created_time = datetime.now(timezone.utc) - timedelta(days=s_data["days_ago"])
-                sub = Submission(
-                    user_id=demo_user.id,
-                    question_id=first_q_id,
-                    audio_path="/uploads/demo_sample.webm",
-                    transcript=s_data["transcript"],
-                    overall_band=s_data["overall"],
-                    fluency_score=s_data["fc"],
-                    lexical_score=s_data["lr"],
-                    grammar_score=s_data["gra"],
-                    feedback_json={
-                        "overall_band": s_data["overall"],
-                        "criteria_scores": {
-                            "fluency_and_coherence": s_data["fc"],
-                            "lexical_resource": s_data["lr"],
-                            "grammatical_accuracy": s_data["gra"]
-                        },
-                        "grammar_corrections": s_data["corrections"],
-                        "vocabulary_enhancements": [
-                            {
-                                "original_word": "quite interesting",
-                                "recommended_upgrade": "deeply intellectually stimulating",
-                                "usage_example": "The role has proven to be deeply intellectually stimulating."
-                            }
-                        ],
-                        "model_answer": "As a junior software engineer, my day-to-day work centers around designing resilient web systems and collaborating with multidisciplinary product teams."
-                    },
-                    model_answer="As a junior software engineer, my day-to-day work centers around designing resilient web systems and collaborating with multidisciplinary product teams.",
-                    created_at=created_time
-                )
-                db.add(sub)
-            db.commit()
-            print("[Seed] Demo submissions populated for demo user.")
-
-    finally:
-        db.close()
+    conn.commit()
+    conn.close()
+    print("[Seed] Database populated successfully!")
 
 
 if __name__ == "__main__":
     run_seed()
-
