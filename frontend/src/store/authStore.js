@@ -1,3 +1,4 @@
+// Quản lý trạng thái đăng nhập bằng React useState + localStorage (không dùng Zustand)
 "use client";
 
 import { useCallback, useEffect, useState } from "react";

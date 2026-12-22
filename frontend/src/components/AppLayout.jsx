@@ -1,3 +1,4 @@
+// Gộp chung 4 thành phần giao diện & bảo mật: Header (thanh đỏ trên), Sidebar (menu trái), AuthGuard (chặn chưa đăng nhập), AdminGuard (chặn 403)
 "use client";
 
 import React, { useEffect, useState } from "react";
