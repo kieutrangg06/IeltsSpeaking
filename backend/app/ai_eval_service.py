@@ -1,11 +1,11 @@
 import json
 import logging
 import re
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
 import httpx
-from app.core.config import settings
-from app.schemas.submission import AIEvaluationResult
-from app.services.mock_ai_service import generate_mock_evaluation
+from app.config import settings
+from app.schemas import AIEvaluationResult
+from app.mock_ai_service import generate_mock_evaluation
 
 logger = logging.getLogger(__name__)
 

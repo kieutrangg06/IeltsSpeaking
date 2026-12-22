@@ -3,13 +3,9 @@ Inserts demo account, topics, questions for Part 1, 2, 3, and demo submissions.
 """
 import uuid
 from datetime import datetime, timedelta, timezone
-from app.core import security
-from app.db.base import Base
-from app.db.session import engine, SessionLocal
-from app.models.user import User
-from app.models.topic import Topic
-from app.models.question import Question
-from app.models.submission import Submission
+from app.config import get_password_hash
+from app.database import Base, SessionLocal, engine
+from app.models import Question, Submission, Topic, User
 
 
 def run_seed():
@@ -24,7 +20,7 @@ def run_seed():
             demo_user = User(
                 id=uuid.uuid4(),
                 email="demo@example.com",
-                hashed_password=security.get_password_hash("Demo123456!"),
+                hashed_password=get_password_hash("Demo123456!"),
                 full_name="Demo Candidate",
                 target_band=7.5,
                 is_admin=False
@@ -45,7 +41,7 @@ def run_seed():
             admin_user = User(
                 id=uuid.uuid4(),
                 email="admin@example.com",
-                hashed_password=security.get_password_hash("Admin123456!"),
+                hashed_password=get_password_hash("Admin123456!"),
                 full_name="Quản trị viên Hệ thống",
                 target_band=8.5,
                 is_admin=True

@@ -1,10 +1,10 @@
-import os
 import base64
 import logging
+import os
 from typing import Optional
 import httpx
-from app.core.config import settings
-from app.services.mock_ai_service import generate_mock_transcript
+from app.config import settings
+from app.mock_ai_service import generate_mock_transcript
 
 logger = logging.getLogger(__name__)
 
@@ -37,8 +37,6 @@ async def _transcribe_with_gemini(audio_file_path: str) -> Optional[str]:
             return None
 
         audio_b64 = base64.b64encode(audio_bytes).decode("utf-8")
-
-        # Models to try with fast timeout
         models_to_try = ["gemini-3.5-flash", "gemini-3.1-flash-lite"]
 
         for model_name in models_to_try:
@@ -47,12 +45,7 @@ async def _transcribe_with_gemini(audio_file_path: str) -> Optional[str]:
                 "contents": [
                     {
                         "parts": [
-                            {
-                                "inline_data": {
-                                    "mime_type": mime_type,
-                                    "data": audio_b64,
-                                }
-                            },
+                            {"inline_data": {"mime_type": mime_type, "data": audio_b64}},
                             {
                                 "text": (
                                     "You are an expert audio transcriber. Transcribe the spoken English speech "
@@ -64,9 +57,7 @@ async def _transcribe_with_gemini(audio_file_path: str) -> Optional[str]:
                         ]
                     }
                 ],
-                "generationConfig": {
-                    "temperature": 0.0,
-                },
+                "generationConfig": {"temperature": 0.0},
             }
 
             try:
@@ -131,33 +122,22 @@ async def transcribe_audio(
     part: int = 1,
     client_transcript: Optional[str] = None
 ) -> str:
-    """
-    Transcribe speech to text from user's recorded audio.
-    Prioritizes real speech:
-      1. User's verified speech transcript from browser (immediate, 100% user-spoken)
-      2. OpenAI Whisper API (if OPENAI_API_KEY valid)
-      3. Google Gemini Multimodal Audio (if GEMINI_API_KEY valid)
-      4. Fallback to question-aware transcript
-    """
+    """Transcribe speech to text from user's recorded audio."""
     cleaned_client = (client_transcript or "").strip()
 
-    # 1. Highest priority: User's real speech captured by browser microphone
     if cleaned_client and len(cleaned_client) > 2:
         logger.info("[STT] Using candidate speech transcript from browser: '%s'", cleaned_client[:60])
         return cleaned_client
 
-    # 2. Try Whisper API if key provided
     if settings.OPENAI_API_KEY and not settings.MOCK_AI:
         whisper_text = await _transcribe_with_whisper(audio_file_path)
         if whisper_text and len(whisper_text) > 2:
             return whisper_text
 
-    # 3. Try Gemini Multimodal Audio if key provided
     if settings.GEMINI_API_KEY:
         gemini_text = await _transcribe_with_gemini(audio_file_path)
         if gemini_text and len(gemini_text) > 2:
             return gemini_text
 
-    # 4. Fallback if no provider recognized speech
     logger.info("[STT] Falling back to context-aware response for question: '%s'", question_text[:50])
     return generate_mock_transcript(question_text, part)

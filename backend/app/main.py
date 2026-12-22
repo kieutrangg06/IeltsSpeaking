@@ -1,14 +1,21 @@
-import os
 import logging
+import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.core.config import settings
-from app.api.v1 import auth, questions, practice, history, profile, admin
-from app.db.base import Base
-from app.db.session import engine
+from app.config import settings
+from app.database import Base, engine
+import app.models  # noqa: F401 - register SQLAlchemy models before create_all
+from app.routes import (
+    admin_router,
+    auth_router,
+    history_router,
+    practice_router,
+    profile_router,
+    questions_router,
+)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -19,10 +26,8 @@ logger = logging.getLogger("ielts_speaking_ai")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Ensure upload directory exists
     os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
     logger.info("Starting up %s. Upload dir: %s", settings.PROJECT_NAME, settings.UPLOAD_DIR)
-    # Auto create tables if they do not exist
     try:
         Base.metadata.create_all(bind=engine)
         logger.info("Database tables verified.")
@@ -41,7 +46,6 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS setup
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS if isinstance(settings.CORS_ORIGINS, list) else [settings.CORS_ORIGINS],
@@ -50,17 +54,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Mount uploads for recorded audio playback
 os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="uploads")
 
-# Include Routers
-app.include_router(auth.router, prefix=f"{settings.API_V1_STR}/auth", tags=["Authentication"])
-app.include_router(questions.router, prefix=f"{settings.API_V1_STR}/questions", tags=["Question Bank"])
-app.include_router(practice.router, prefix=f"{settings.API_V1_STR}/practice", tags=["Speaking Practice"])
-app.include_router(history.router, prefix=f"{settings.API_V1_STR}/history", tags=["History & Analytics"])
-app.include_router(profile.router, prefix=f"{settings.API_V1_STR}/profile", tags=["Profile"])
-app.include_router(admin.router, prefix=f"{settings.API_V1_STR}/admin", tags=["Admin Management"])
+app.include_router(auth_router, prefix=f"{settings.API_V1_STR}/auth", tags=["Authentication"])
+app.include_router(questions_router, prefix=f"{settings.API_V1_STR}/questions", tags=["Question Bank"])
+app.include_router(practice_router, prefix=f"{settings.API_V1_STR}/practice", tags=["Speaking Practice"])
+app.include_router(history_router, prefix=f"{settings.API_V1_STR}/history", tags=["History & Analytics"])
+app.include_router(profile_router, prefix=f"{settings.API_V1_STR}/profile", tags=["Profile"])
+app.include_router(admin_router, prefix=f"{settings.API_V1_STR}/admin", tags=["Admin Management"])
 
 
 @app.get("/", tags=["Health"])
@@ -76,4 +78,3 @@ def root():
 @app.get("/health", tags=["Health"])
 def health_check():
     return {"status": "healthy"}
-
