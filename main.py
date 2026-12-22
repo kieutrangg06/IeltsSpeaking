@@ -416,6 +416,22 @@ def admin_create_topic(data: dict = Body(...), admin: dict = Depends(get_admin_u
     return topic
 
 
+@app.put("/api/v1/admin/topics/{topic_id}")
+def admin_update_topic(topic_id: int, data: dict = Body(...), admin: dict = Depends(get_admin_user)):
+    conn = get_db()
+    cur = conn.execute("SELECT * FROM topics WHERE id = ?", (topic_id,)).fetchone()
+    if not cur:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Không tìm thấy chủ đề")
+    title = (data.get("title") or cur["title"]).strip()
+    part = int(data.get("part", cur["part"]))
+    conn.execute("UPDATE topics SET title = ?, part = ? WHERE id = ?", (title, part, topic_id))
+    conn.commit()
+    updated = dict(conn.execute("SELECT * FROM topics WHERE id = ?", (topic_id,)).fetchone())
+    conn.close()
+    return updated
+
+
 @app.delete("/api/v1/admin/topics/{topic_id}")
 def admin_delete_topic(topic_id: int, admin: dict = Depends(get_admin_user)):
     conn = get_db()
@@ -437,6 +453,27 @@ def admin_create_question(data: dict = Body(...), admin: dict = Depends(get_admi
     q = dict(conn.execute("SELECT * FROM questions WHERE id = ?", (cur.lastrowid,)).fetchone())
     conn.close()
     return q
+
+
+@app.put("/api/v1/admin/questions/{question_id}")
+def admin_update_question(question_id: int, data: dict = Body(...), admin: dict = Depends(get_admin_user)):
+    conn = get_db()
+    cur = conn.execute("SELECT * FROM questions WHERE id = ?", (question_id,)).fetchone()
+    if not cur:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Không tìm thấy câu hỏi")
+    topic_id = int(data.get("topic_id", cur["topic_id"]))
+    q_text = (data.get("question_text") or cur["question_text"]).strip()
+    cue = json.dumps(data["cue_card_points"], ensure_ascii=False) if "cue_card_points" in data and data["cue_card_points"] is not None else cur["cue_card_points"]
+    ideas = data.get("sample_ideas", cur["sample_ideas"])
+    conn.execute(
+        "UPDATE questions SET topic_id = ?, question_text = ?, cue_card_points = ?, sample_ideas = ? WHERE id = ?",
+        (topic_id, q_text, cue, ideas, question_id),
+    )
+    conn.commit()
+    updated = dict(conn.execute("SELECT * FROM questions WHERE id = ?", (question_id,)).fetchone())
+    conn.close()
+    return updated
 
 
 @app.delete("/api/v1/admin/questions/{question_id}")

@@ -3,83 +3,123 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quản trị Admin — IELTS Speaking AI</title>
+  <title>Quản trị Hệ thống — IELTS Speaking AI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="stylesheet" href="/static/style.css" />
 </head>
-<body>
-  <nav id="navbar" class="navbar"></nav>
+<body class="min-h-screen bg-slate-50 flex">
+  <div id="sidebar-container"></div>
 
-  <main class="container">
-    <div id="admin-blocked" class="card" style="display: none; text-align: center;">
-      <h2 style="color: #dc2626;">403 — Chỉ dành cho Quản trị viên (Admin)</h2>
-      <p class="muted" style="margin: 10px 0 18px;">Vui lòng đăng nhập bằng tài khoản Admin (admin@example.com / Admin123456!).</p>
-      <a href="/static/login.html" class="btn btn-primary">Đi tới trang Đăng nhập</a>
-    </div>
+  <div class="flex-1 flex flex-col min-w-0">
+    <div id="header-container"></div>
 
-    <div id="admin-panel" style="display: none;">
-      <h1>Bảng điều khiển Quản trị (Admin)</h1>
-      <p class="muted" style="margin-bottom: 18px;">Quản lý chủ đề, câu hỏi thi và giám sát bài nộp</p>
-
-      <div class="grid-4">
-        <div class="card"><div class="muted">Tổng thí sinh</div><div id="a-users" class="stat-value">0</div></div>
-        <div class="card"><div class="muted">Tổng chủ đề</div><div id="a-topics" class="stat-value">0</div></div>
-        <div class="card"><div class="muted">Tổng câu hỏi</div><div id="a-questions" class="stat-value">0</div></div>
-        <div class="card"><div class="muted">Tổng bài nộp</div><div id="a-subs" class="stat-value">0</div></div>
+    <main class="flex-1 p-4 sm:p-8 max-w-6xl w-full mx-auto animate-fadeIn">
+      <!-- Chặn 403 nếu không phải Admin -->
+      <div id="admin-blocked" class="hidden max-w-lg mx-auto mt-12 bg-white p-8 rounded-2xl border border-red-200 text-center space-y-4 shadow-sm">
+        <div class="w-14 h-14 mx-auto rounded-full bg-red-50 text-red-600 flex items-center justify-center">
+          <i data-lucide="shield-alert" class="w-7 h-7"></i>
+        </div>
+        <h2 class="text-xl font-extrabold text-red-600">403 — Truy cập bị từ chối</h2>
+        <p class="text-sm text-gray-600">Chức năng này chỉ dành cho Quản trị viên (Admin). Vui lòng đăng nhập qua Cổng Quản trị.</p>
+        <a href="/static/admin-login.html" class="inline-block bg-[#a6192e] text-white font-bold text-sm px-6 py-2.5 rounded-xl">Đi tới Cổng Quản trị</a>
       </div>
 
-      <div class="grid-2">
-        <div class="card">
-          <h3>+ Thêm Chủ đề mới</h3>
-          <form id="topic-form">
-            <label>Tên chủ đề</label>
-            <input type="text" id="t-title" required placeholder="VD: Education" />
-            <label>Part (1, 2 hoặc 3)</label>
-            <select id="t-part"><option value="1">Part 1</option><option value="2">Part 2</option><option value="3">Part 3</option></select>
-            <button type="submit" class="btn btn-primary">Thêm Chủ đề</button>
-          </form>
+      <!-- Giao diện Admin -->
+      <div id="admin-panel" class="hidden space-y-6">
+        <div>
+          <h1 class="text-2xl font-extrabold text-gray-900">Bảng Quản Trị Hệ Thống</h1>
+          <p class="text-sm text-gray-500">Quản lý ngân hàng đề thi, danh sách thí sinh và toàn bộ bài nộp</p>
         </div>
 
-        <div class="card">
-          <h3>+ Thêm Câu hỏi mới</h3>
-          <form id="question-form">
-            <label>Chọn Chủ đề</label>
-            <select id="q-topic"></select>
-            <label>Nội dung câu hỏi</label>
-            <textarea id="q-text" rows="2" required placeholder="What do you think about..."></textarea>
-            <label>Gợi ý ý tưởng</label>
-            <input type="text" id="q-ideas" placeholder="Gợi ý ngắn cho thí sinh..." />
-            <button type="submit" class="btn btn-primary">Thêm Câu hỏi</button>
-          </form>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm"><div class="text-xs font-bold text-gray-500 uppercase">Tổng thí sinh</div><div id="a-users" class="text-3xl font-extrabold text-gray-900 mt-2">0</div></div>
+          <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm"><div class="text-xs font-bold text-gray-500 uppercase">Tổng chủ đề</div><div id="a-topics" class="text-3xl font-extrabold text-[#a6192e] mt-2">0</div></div>
+          <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm"><div class="text-xs font-bold text-gray-500 uppercase">Tổng câu hỏi</div><div id="a-questions" class="text-3xl font-extrabold text-blue-600 mt-2">0</div></div>
+          <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm"><div class="text-xs font-bold text-gray-500 uppercase">Tổng bài nộp</div><div id="a-subs" class="text-3xl font-extrabold text-emerald-600 mt-2">0</div></div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="flex gap-2 border-b border-gray-200 pb-2">
+          <button onclick="switchAdminTab('bank', this)" class="admin-tab px-4 py-2 rounded-xl text-sm font-bold bg-[#a6192e] text-white">Ngân hàng Đề thi</button>
+          <button onclick="switchAdminTab('users', this)" class="admin-tab px-4 py-2 rounded-xl text-sm font-bold bg-white text-gray-700 border border-gray-200">Danh sách Thí sinh</button>
+          <button onclick="switchAdminTab('subs', this)" class="admin-tab px-4 py-2 rounded-xl text-sm font-bold bg-white text-gray-700 border border-gray-200">Bài nộp toàn trường</button>
+        </div>
+
+        <!-- Tab 1: Ngân hàng đề thi -->
+        <div id="tab-bank" class="space-y-6">
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+              <h3 class="font-bold text-gray-900 mb-4">+ Thêm Chủ đề mới</h3>
+              <form id="topic-form" class="space-y-3">
+                <input type="text" id="t-title" required placeholder="Tên chủ đề (VD: Education)" class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm" />
+                <select id="t-part" class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm">
+                  <option value="1">Part 1</option><option value="2">Part 2</option><option value="3">Part 3</option>
+                </select>
+                <button type="submit" class="bg-[#a6192e] text-white font-bold text-sm px-4 py-2 rounded-xl">Thêm Chủ đề</button>
+              </form>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+              <h3 class="font-bold text-gray-900 mb-4">+ Thêm Câu hỏi mới</h3>
+              <form id="question-form" class="space-y-3">
+                <select id="q-topic" class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm"></select>
+                <textarea id="q-text" rows="2" required placeholder="Nội dung câu hỏi..." class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm"></textarea>
+                <input type="text" id="q-ideas" placeholder="Gợi ý ý tưởng..." class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm" />
+                <button type="submit" class="bg-[#a6192e] text-white font-bold text-sm px-4 py-2 rounded-xl">Thêm Câu hỏi</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm overflow-x-auto">
+            <h3 class="font-bold text-gray-900 mb-3">Danh sách Câu hỏi</h3>
+            <table class="w-full text-sm text-left">
+              <thead class="bg-gray-50 text-xs uppercase text-gray-500">
+                <tr><th class="px-3 py-2">ID</th><th class="px-3 py-2">Part</th><th class="px-3 py-2">Chủ đề</th><th class="px-3 py-2">Nội dung</th><th class="px-3 py-2 text-right">Thao tác</th></tr>
+              </thead>
+              <tbody id="a-q-body" class="divide-y divide-gray-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tab 2: Thí sinh -->
+        <div id="tab-users" class="hidden bg-white p-6 rounded-2xl border border-gray-200 shadow-sm overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-gray-50 text-xs uppercase text-gray-500">
+              <tr><th class="px-3 py-2">Họ tên</th><th class="px-3 py-2">Email</th><th class="px-3 py-2">Vai trò</th><th class="px-3 py-2">Target Band</th><th class="px-3 py-2">Số bài thi</th></tr>
+            </thead>
+            <tbody id="a-u-body" class="divide-y divide-gray-100"></tbody>
+          </table>
+        </div>
+
+        <!-- Tab 3: Bài nộp -->
+        <div id="tab-subs" class="hidden bg-white p-6 rounded-2xl border border-gray-200 shadow-sm overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-gray-50 text-xs uppercase text-gray-500">
+              <tr><th class="px-3 py-2">Thí sinh</th><th class="px-3 py-2">Part</th><th class="px-3 py-2">Câu hỏi</th><th class="px-3 py-2">Overall</th><th class="px-3 py-2">Audio</th></tr>
+            </thead>
+            <tbody id="a-s-body" class="divide-y divide-gray-100"></tbody>
+          </table>
         </div>
       </div>
-
-      <div class="card">
-        <h2>Ngân hàng Câu hỏi</h2>
-        <table>
-          <thead><tr><th>ID</th><th>Part</th><th>Chủ đề</th><th>Nội dung câu hỏi</th><th>Xóa</th></tr></thead>
-          <tbody id="a-q-body"></tbody>
-        </table>
-      </div>
-
-      <div class="card">
-        <h2>Danh sách Bài nộp toàn hệ thống</h2>
-        <table>
-          <thead><tr><th>Thí sinh</th><th>Part</th><th>Câu hỏi</th><th>Overall</th><th>Audio</th></tr></thead>
-          <tbody id="a-s-body"></tbody>
-        </table>
-      </div>
-    </div>
-  </main>
+    </main>
+  </div>
 
   <script src="/static/app.js"></script>
   <script>
-    renderNavbar("admin");
-    const user = getUser();
-    if (!getToken() || !user || !user.is_admin) {
-      document.getElementById("admin-blocked").style.display = "block";
+    renderAppShell("admin");
+    const u = getUser();
+    if (!getToken() || !u || !u.is_admin) {
+      document.getElementById("admin-blocked").classList.remove("hidden");
     } else {
-      document.getElementById("admin-panel").style.display = "block";
+      document.getElementById("admin-panel").classList.remove("hidden");
       loadAdminData();
+    }
+
+    function switchAdminTab(tab, btn) {
+      ["bank", "users", "subs"].forEach(t => document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab));
+      document.querySelectorAll(".admin-tab").forEach(b => b.className = "admin-tab px-4 py-2 rounded-xl text-sm font-bold bg-white text-gray-700 border border-gray-200");
+      btn.className = "admin-tab px-4 py-2 rounded-xl text-sm font-bold bg-[#a6192e] text-white";
     }
 
     async function loadAdminData() {
@@ -95,22 +135,36 @@
       const questions = await apiFetch("/api/v1/questions");
       document.getElementById("a-q-body").innerHTML = questions.map(q => `
         <tr>
-          <td>${q.id}</td>
-          <td><span class="badge">Part ${q.topic.part}</span></td>
-          <td>${q.topic.title}</td>
-          <td>${q.question_text.slice(0, 70)}</td>
-          <td><button class="btn btn-danger" style="padding:4px 10px" onclick="delQuestion(${q.id})">Xóa</button></td>
+          <td class="px-3 py-2">${q.id}</td>
+          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full text-xs font-bold bg-[#fdf2f2] text-[#a6192e]">Part ${q.topic.part}</span></td>
+          <td class="px-3 py-2 font-medium">${q.topic.title}</td>
+          <td class="px-3 py-2">${q.question_text.slice(0, 65)}</td>
+          <td class="px-3 py-2 text-right space-x-2">
+            <button onclick='editQuestion(${q.id}, ${JSON.stringify(q.question_text).replace(/'/g, "&#39;")})' class="text-xs font-bold text-blue-600 hover:underline">Sửa</button>
+            <button onclick="delQuestion(${q.id})" class="text-xs font-bold text-red-600 hover:underline">Xóa</button>
+          </td>
+        </tr>
+      `).join("");
+
+      const users = await apiFetch("/api/v1/admin/users");
+      document.getElementById("a-u-body").innerHTML = users.map(usr => `
+        <tr>
+          <td class="px-3 py-2 font-semibold">${usr.full_name}</td>
+          <td class="px-3 py-2 text-gray-600">${usr.email}</td>
+          <td class="px-3 py-2">${usr.is_admin ? '<span class="text-xs font-bold text-[#a6192e]">Admin</span>' : 'Thí sinh'}</td>
+          <td class="px-3 py-2">${Number(usr.target_band).toFixed(1)}</td>
+          <td class="px-3 py-2 font-bold">${usr.total_submissions}</td>
         </tr>
       `).join("");
 
       const subs = await apiFetch("/api/v1/admin/submissions");
       document.getElementById("a-s-body").innerHTML = subs.map(s => `
         <tr>
-          <td>${s.user_name} (${s.user_email})</td>
-          <td>Part ${s.part}</td>
-          <td>${s.question_text.slice(0, 45)}...</td>
-          <td><strong>${Number(s.overall_band).toFixed(1)}</strong></td>
-          <td><audio controls src="${s.audio_path}" style="height:28px"></audio></td>
+          <td class="px-3 py-2">${s.user_name} <span class="text-xs text-gray-500">(${s.user_email})</span></td>
+          <td class="px-3 py-2">Part ${s.part}</td>
+          <td class="px-3 py-2">${s.question_text.slice(0, 40)}...</td>
+          <td class="px-3 py-2 font-extrabold text-[#a6192e]">${Number(s.overall_band).toFixed(1)}</td>
+          <td class="px-3 py-2"><audio controls src="${s.audio_path}" class="h-7"></audio></td>
         </tr>
       `).join("");
     }
@@ -139,6 +193,16 @@
       document.getElementById("q-ideas").value = "";
       loadAdminData();
     });
+
+    async function editQuestion(id, oldText) {
+      const newText = prompt("Nhập nội dung câu hỏi mới:", oldText);
+      if (!newText || newText.trim() === oldText) return;
+      await apiFetch(`/api/v1/admin/questions/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({ question_text: newText.trim() }),
+      });
+      loadAdminData();
+    }
 
     async function delQuestion(id) {
       if (!confirm("Xóa câu hỏi này?")) return;

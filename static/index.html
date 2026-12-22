@@ -3,45 +3,82 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IELTS Speaking AI</title>
+  <title>IELTS Speaking Practice Portal | Hệ thống Luyện thi IELTS Speaking</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="stylesheet" href="/static/style.css" />
 </head>
-<body>
-  <nav id="navbar" class="navbar"></nav>
+<body class="min-h-screen bg-slate-50 text-gray-900">
+  <header class="h-16 bg-[#a6192e] text-white sticky top-0 z-30 flex items-center justify-between px-4 sm:px-8 shadow-md">
+    <a href="/" class="flex items-center gap-2">
+      <span class="font-extrabold text-white text-2xl tracking-tight uppercase">IELTS<span class="text-xs font-normal align-super ml-0.5 opacity-80">™</span></span>
+      <span class="hidden sm:inline-block h-5 w-px bg-white/30 ml-1"></span>
+      <span class="hidden sm:inline-block text-xs font-semibold uppercase tracking-wider text-white/90">Speaking Practice</span>
+    </a>
+    <div class="flex items-center gap-3">
+      <a href="/static/admin-login.html" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-white/90 hover:text-white px-3 py-1.5 rounded bg-black/20 border border-white/20">
+        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-300"></i> Cổng Quản trị
+      </a>
+      <a href="/static/login.html" class="inline-flex items-center gap-1.5 bg-white text-[#a6192e] font-bold text-xs px-4 py-2 rounded-lg hover:bg-gray-100 transition">
+        Đăng nhập <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+      </a>
+    </div>
+  </header>
 
-  <main class="container">
-    <div class="card" style="text-align: center; padding: 48px 24px;">
-      <span class="badge">Phòng thi ảo IELTS Speaking 24/7</span>
-      <h1 style="margin-top: 14px; font-size: 2.2rem;">Luyện thi IELTS Speaking Tích hợp AI</h1>
-      <p class="muted" style="max-width: 620px; margin: 12px auto 26px;">
-        Luyện tập đầy đủ Part 1, Part 2 (Cue-card 1p chuẩn bị / 2p nói) và Part 3.
-        Thu âm trực tiếp trên trình duyệt, nhận điểm Band 0.0–9.0, sửa lỗi ngữ pháp và gợi ý bài mẫu Band 8.0+.
+  <main class="max-w-6xl mx-auto px-4 sm:px-8 py-12 space-y-12 animate-fadeIn">
+    <section class="bg-white rounded-2xl border border-gray-200 shadow-sm p-8 sm:p-12 text-center">
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#fdf2f2] text-[#a6192e] text-xs font-bold uppercase tracking-wider border border-[#f5c2c7]">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Phòng thi khảo thí ảo AI 24/7
+      </span>
+      <h1 class="text-3xl sm:text-5xl font-extrabold text-gray-900 mt-4 leading-tight">
+        Luyện thi <span class="text-[#a6192e]">IELTS Speaking</span> chuẩn quốc tế cùng AI
+      </h1>
+      <p class="text-gray-600 max-w-2xl mx-auto mt-4 text-sm sm:text-base">
+        Giả lập đầy đủ quy trình thi Part 1, Part 2 (Cue-card 1 phút chuẩn bị + 2 phút nói) và Part 3.
+        Thu âm trực tiếp, chấm điểm Band 0.0–9.0 theo 3 tiêu chí, sửa lỗi ngữ pháp tiếng Việt và viết lại bài mẫu Band 8.0+.
       </p>
-      <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
-        <a href="/static/login.html" class="btn btn-primary">Bắt đầu ngay</a>
-        <a href="/static/admin.html" class="btn btn-outline">Cổng Quản trị (Admin)</a>
+      <div class="mt-8 flex flex-wrap justify-center gap-4">
+        <a href="/static/login.html" class="inline-flex items-center gap-2 bg-[#a6192e] hover:bg-[#871223] text-white font-bold px-6 py-3 rounded-xl shadow transition">
+          <i data-lucide="mic" class="w-4 h-4"></i> Bắt đầu luyện thi ngay
+        </a>
+        <a href="/static/admin-login.html" class="inline-flex items-center gap-2 bg-white hover:bg-gray-50 text-gray-700 font-semibold px-6 py-3 rounded-xl border border-gray-300 transition">
+          <i data-lucide="shield-check" class="w-4 h-4 text-[#a6192e]"></i> Đăng nhập Quản trị viên
+        </a>
       </div>
-    </div>
+    </section>
 
-    <div class="grid-2">
-      <div class="card">
-        <h3>1. Thu âm & Nhận diện giọng nói</h3>
-        <p class="muted">Ghi âm trực tiếp bằng micro trình duyệt, hỗ trợ đồng hồ đếm ngược chuẩn phòng thi IELTS.</p>
+    <section class="grid md:grid-cols-3 gap-6">
+      <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+        <div class="w-10 h-10 rounded-xl bg-[#fdf2f2] text-[#a6192e] flex items-center justify-center mb-4">
+          <i data-lucide="message-square" class="w-5 h-5"></i>
+        </div>
+        <h3 class="font-bold text-lg text-gray-900">Part 1: Hỏi đáp ngắn</h3>
+        <p class="text-sm text-gray-600 mt-1">Các chủ đề quen thuộc hàng ngày (Work, Study, Hometown, Technology...) với thời gian 45 giây/câu.</p>
       </div>
-      <div class="card">
-        <h3>2. Chấm điểm & Sửa lỗi chi tiết</h3>
-        <p class="muted">Chấm 3 tiêu chí Fluency, Lexical, Grammar kèm giải thích lỗi sai bằng tiếng Việt và bài mẫu Band 8.0+.</p>
+      <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+        <div class="w-10 h-10 rounded-xl bg-[#fdf2f2] text-[#a6192e] flex items-center justify-center mb-4">
+          <i data-lucide="clock" class="w-5 h-5"></i>
+        </div>
+        <h3 class="font-bold text-lg text-gray-900">Part 2: Cue-card 1p + 2p</h3>
+        <p class="text-sm text-gray-600 mt-1">Đồng hồ đếm ngược chuẩn xác 1 phút chuẩn bị dàn ý, tự động chuyển sang 2 phút nói liên tục.</p>
       </div>
-    </div>
+      <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+        <div class="w-10 h-10 rounded-xl bg-[#fdf2f2] text-[#a6192e] flex items-center justify-center mb-4">
+          <i data-lucide="award" class="w-5 h-5"></i>
+        </div>
+        <h3 class="font-bold text-lg text-gray-900">Part 3 & Chấm điểm AI</h3>
+        <p class="text-sm text-gray-600 mt-1">Thảo luận chuyên sâu, sửa lỗi ngữ pháp chi tiết bằng tiếng Việt và nâng cấp từ vựng Band 7.5+.</p>
+      </div>
+    </section>
   </main>
 
   <script src="/static/app.js"></script>
   <script>
-    if (getToken()) {
-      window.location.href = "/static/dashboard.html";
-    } else {
-      renderNavbar();
+    const u = getUser();
+    if (getToken() && u) {
+      window.location.href = u.is_admin ? "/static/admin.html" : "/static/dashboard.html";
     }
+    lucide.createIcons();
   </script>
 </body>
 </html>
