@@ -3,7 +3,7 @@ import json
 import uuid
 from datetime import datetime, timedelta, timezone
 import bcrypt
-from database import get_db, init_db
+from app.database import get_db, init_db
 
 
 def hash_password(password: str) -> str:
@@ -16,7 +16,6 @@ def run_seed():
     cur = conn.cursor()
     now = datetime.now(timezone.utc).isoformat()
 
-    # 1. Tạo tài khoản Thí sinh mẫu (demo@example.com / Demo123456!)
     demo = cur.execute("SELECT * FROM users WHERE email = ?", ("demo@example.com",)).fetchone()
     if not demo:
         demo_id = str(uuid.uuid4())
@@ -28,7 +27,6 @@ def run_seed():
     else:
         demo_id = demo["id"]
 
-    # 2. Tạo tài khoản Admin mẫu (admin@example.com / Admin123456!)
     admin = cur.execute("SELECT * FROM users WHERE email = ?", ("admin@example.com",)).fetchone()
     if not admin:
         cur.execute(
@@ -37,14 +35,12 @@ def run_seed():
         )
         print("[Seed] Created admin user: admin@example.com")
 
-    # 3. Kiểm tra nếu đã có Topics thì bỏ qua
     if cur.execute("SELECT COUNT(*) FROM topics").fetchone()[0] > 0:
         conn.commit()
         conn.close()
-        print("[Seed] Topics already exist. Done.")
+        print("[Seed] Topics already exist.")
         return
 
-    # Part 1
     part1_data = [
         ("Work", [
             ("What do you do? Do you work or are you a student?", "State your occupation, company/field, main responsibilities."),
@@ -96,83 +92,52 @@ def run_seed():
             if first_q_id is None:
                 first_q_id = cur.lastrowid
 
-    # Part 2 & Part 3
     part2_and_3 = [
-        (
-            "A Useful Piece of Technology",
-            "Describe a useful piece of technology you own.",
-            ["What it is and when you bought it", "How frequently you use it", "What features make it convenient", "And explain why it is essential to your life"],
-            "Mention laptop or noise-cancelling headphones and how it boosts productivity.",
-            [
-                ("How do you think artificial intelligence will transform higher education in the next decade?", "Discuss personalized tutoring, automated grading, and academic integrity."),
-                ("Do elderly people face significant barriers when adopting digital technologies?", "Discuss complex interfaces, small fonts, and accessibility design."),
-                ("Are individuals becoming excessively dependent on smart devices?", "Examine reduced attention spans and digital amnesia."),
-            ],
-        ),
-        (
-            "An Energetic Person You Know",
-            "Describe an energetic person you know.",
-            ["Who this person is and how you know them", "What activities they regularly engage in", "Why they possess so much vitality", "And explain how being around them influences you"],
-            "Choose a friend or mentor; highlight their morning routine and positive mindset.",
-            [
-                ("Why do some people naturally seem to have much higher energy levels than others?", "Consider genetics, regular exercise, diet, and quality sleep."),
-                ("How important is enthusiasm in leadership and management?", "Explain how inspiring leaders boost team morale."),
-                ("Can maintaining a relentless high-energy lifestyle lead to burnout?", "Highlight chronic exhaustion and need for recovery."),
-            ],
-        ),
-        (
-            "A Memorable Holiday Destination",
-            "Describe a place you visited on holiday that you would like to recommend.",
-            ["Where this place is located", "Who you travelled with and when", "What unique attractions or activities you experienced", "And explain why you would strongly recommend it"],
-            "Describe Hoi An or Sapa, highlighting scenery and local cuisine.",
-            [
-                ("What environmental impacts does mass tourism generate on fragile natural destinations?", "Discuss waste accumulation and over-tourism."),
-                ("How does domestic travel benefit the economic vitality of rural communities?", "Explain revenue for local homestays and craftsmen."),
-                ("Do you believe virtual reality tours could ever replace physical travel?", "Argue VR cannot replicate sensory immersion and authentic food."),
-            ],
-        ),
-        (
-            "A Difficult Skill You Mastered",
-            "Describe a difficult skill that you learned successfully.",
-            ["What skill it was and when you started learning it", "How you learned it and who helped you", "What obstacles you encountered during the process", "And explain how you felt once you mastered it"],
-            "Mention public speaking or programming; emphasize perseverance.",
-            [
-                ("Is it true that children acquire complex skills much more effortlessly than adults?", "Discuss neuroplasticity and fearlessness of making mistakes."),
-                ("Which skill will be most crucial for the future workforce in an AI-driven economy?", "Emphasize adaptive learning and creative problem-solving."),
-                ("Why do many individuals abandon new learning endeavors after a few weeks?", "Explain unrealistic expectations and lack of accountability."),
-            ],
-        ),
-        (
-            "An Environmental Project You Support",
-            "Describe an environmental initiative or project you know about.",
-            ["What the project aims to accomplish", "How you learned about this initiative", "What specific actions volunteers or organizations take", "And explain why this project is valuable for the community"],
-            "Mention reforestation, plastic clean-up, or renewable energy campaigns.",
-            [
-                ("Should environmental protection be primarily the responsibility of governments or individuals?", "Advocate for both legislative policies and personal habits."),
-                ("How can schools effectively instill environmental stewardship in young students?", "Suggest recycling competitions and nature expeditions."),
-                ("Are consumer boycotts against polluting corporations effective in driving corporate sustainability?", "Analyze economic pressure on brand reputation."),
-            ],
-        ),
+        ("A Useful Piece of Technology", "Describe a useful piece of technology you own.",
+         ["What it is and when you bought it", "How frequently you use it", "What features make it convenient", "And explain why it is essential to your life"],
+         "Mention laptop or noise-cancelling headphones and how it boosts productivity.",
+         [("How do you think artificial intelligence will transform higher education in the next decade?", "Discuss personalized tutoring and academic integrity."),
+          ("Do elderly people face significant barriers when adopting digital technologies?", "Discuss complex interfaces and accessibility."),
+          ("Are individuals becoming excessively dependent on smart devices?", "Examine reduced attention spans and digital amnesia.")]),
+        ("An Energetic Person You Know", "Describe an energetic person you know.",
+         ["Who this person is and how you know them", "What activities they regularly engage in", "Why they possess so much vitality", "And explain how being around them influences you"],
+         "Choose a friend or mentor; highlight their morning routine and positive mindset.",
+         [("Why do some people naturally seem to have much higher energy levels than others?", "Consider genetics, exercise, diet, and sleep."),
+          ("How important is enthusiasm in leadership and management?", "Explain how inspiring leaders boost team morale."),
+          ("Can maintaining a relentless high-energy lifestyle lead to burnout?", "Highlight chronic exhaustion and recovery.")]),
+        ("A Memorable Holiday Destination", "Describe a place you visited on holiday that you would like to recommend.",
+         ["Where this place is located", "Who you travelled with and when", "What unique attractions or activities you experienced", "And explain why you would strongly recommend it"],
+         "Describe Hoi An or Sapa, highlighting scenery and local cuisine.",
+         [("What environmental impacts does mass tourism generate on fragile natural destinations?", "Discuss waste accumulation and over-tourism."),
+          ("How does domestic travel benefit the economic vitality of rural communities?", "Explain revenue for local homestays and craftsmen."),
+          ("Do you believe virtual reality tours could ever replace physical travel?", "Argue VR cannot replicate sensory immersion.")]),
+        ("A Difficult Skill You Mastered", "Describe a difficult skill that you learned successfully.",
+         ["What skill it was and when you started learning it", "How you learned it and who helped you", "What obstacles you encountered during the process", "And explain how you felt once you mastered it"],
+         "Mention public speaking or programming; emphasize perseverance.",
+         [("Is it true that children acquire complex skills much more effortlessly than adults?", "Discuss neuroplasticity and fearlessness."),
+          ("Which skill will be most crucial for the future workforce in an AI-driven economy?", "Emphasize adaptive learning and problem-solving."),
+          ("Why do many individuals abandon new learning endeavors after a few weeks?", "Explain unrealistic expectations.")]),
+        ("An Environmental Project You Support", "Describe an environmental initiative or project you know about.",
+         ["What the project aims to accomplish", "How you learned about this initiative", "What specific actions volunteers or organizations take", "And explain why this project is valuable for the community"],
+         "Mention reforestation, plastic clean-up, or renewable energy campaigns.",
+         [("Should environmental protection be primarily the responsibility of governments or individuals?", "Advocate for both policies and personal habits."),
+          ("How can schools effectively instill environmental stewardship in young students?", "Suggest recycling competitions and nature expeditions."),
+          ("Are consumer boycotts against polluting corporations effective in driving corporate sustainability?", "Analyze economic pressure on brand reputation.")]),
     ]
 
     for title, task, points, cue_ideas, p3_list in part2_and_3:
         cur.execute("INSERT INTO topics (title, part) VALUES (?, ?)", (title, 2))
-        p2_topic_id = cur.lastrowid
+        p2_id = cur.lastrowid
         cue_text = f"{task}\n\nYou should say:\n" + "\n".join(f"- {pt}" for pt in points)
-        cur.execute(
-            "INSERT INTO questions (topic_id, question_text, cue_card_points, sample_ideas) VALUES (?, ?, ?, ?)",
-            (p2_topic_id, cue_text, json.dumps(points, ensure_ascii=False), cue_ideas),
-        )
+        cur.execute("INSERT INTO questions (topic_id, question_text, cue_card_points, sample_ideas) VALUES (?, ?, ?, ?)",
+                    (p2_id, cue_text, json.dumps(points, ensure_ascii=False), cue_ideas))
 
         cur.execute("INSERT INTO topics (title, part) VALUES (?, ?)", (f"Discussion: {title}", 3))
-        p3_topic_id = cur.lastrowid
+        p3_id = cur.lastrowid
         for q_text, ideas in p3_list:
-            cur.execute(
-                "INSERT INTO questions (topic_id, question_text, cue_card_points, sample_ideas) VALUES (?, ?, ?, ?)",
-                (p3_topic_id, q_text, None, ideas),
-            )
+            cur.execute("INSERT INTO questions (topic_id, question_text, cue_card_points, sample_ideas) VALUES (?, ?, ?, ?)",
+                        (p3_id, q_text, None, ideas))
 
-    # 4. Tạo 3 bài thi mẫu cho demo user
     if first_q_id:
         samples = [
             (6, 6.0, 6.0, 5.5, 6.5, "I am working as a programmer. It is quite interesting but sometimes difficult with deadline.",
@@ -187,16 +152,13 @@ def run_seed():
                 "overall_band": ov,
                 "criteria_scores": {"fluency_and_coherence": fc, "lexical_resource": lr, "grammatical_accuracy": gra},
                 "grammar_corrections": corr,
-                "vocabulary_enhancements": [
-                    {"original_word": "quite interesting", "recommended_upgrade": "deeply stimulating", "usage_example": "The role has proven to be deeply stimulating."}
-                ],
+                "vocabulary_enhancements": [{"original_word": "quite interesting", "recommended_upgrade": "deeply stimulating", "usage_example": "The role has proven to be deeply stimulating."}],
                 "model_answer": model_ans,
             }
             created_at = (datetime.now(timezone.utc) - timedelta(days=days_ago)).isoformat()
             cur.execute(
-                """INSERT INTO submissions
-                (id, user_id, question_id, audio_path, transcript, overall_band, fluency_score, lexical_score, grammar_score, feedback_json, model_answer, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                """INSERT INTO submissions (id, user_id, question_id, audio_path, transcript, overall_band, fluency_score, lexical_score, grammar_score, feedback_json, model_answer, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (str(uuid.uuid4()), demo_id, first_q_id, "/uploads/demo_sample.webm", trans, ov, fc, lr, gra, json.dumps(fb, ensure_ascii=False), model_ans, created_at),
             )
 
