@@ -32,19 +32,6 @@ export default function LoginPage() {
                 setError(err.response.data.detail);
             }
             else if (!err.response) {
-                // Backend offline / connection refused
-                if (loginEmail.toLowerCase() === "demo@example.com" && loginPass === "Demo123456!") {
-                    // Seamless fallback to demo session
-                    setAuth({
-                        id: "c3fae0fd124a402f848b7ba9c230fd50",
-                        email: "demo@example.com",
-                        full_name: "Demo Candidate",
-                        target_band: 7.5,
-                        created_at: new Date().toISOString(),
-                    }, "demo-token-bypass");
-                    router.push("/dashboard");
-                    return;
-                }
                 setError("Không thể kết nối đến máy chủ Backend (cổng 8000). Vui lòng kiểm tra lại tiến trình Uvicorn trên terminal.");
             }
             else {
@@ -59,12 +46,6 @@ export default function LoginPage() {
     const handleSubmit = async (e) => {
         e.preventDefault();
         await performLogin(email, password);
-    };
-    // Hàm xử lý sự kiện / nghiệp vụ: handleFillDemo
-    const handleFillDemo = async () => {
-        setEmail("demo@example.com");
-        setPassword("Demo123456!");
-        await performLogin("demo@example.com", "Demo123456!");
     };
     return (<div className="min-h-screen bg-gray-50 flex flex-col justify-center items-center px-4 py-12 font-sans">
       <div className="w-full max-w-md">
@@ -124,14 +105,6 @@ export default function LoginPage() {
                 </>)}
             </button>
           </form>
-
-          {/* Quick Demo Autofill and instant login button */}
-          <div className="mt-5 pt-4 border-t border-gray-100 text-center">
-            <button type="button" onClick={handleFillDemo} disabled={loading} className="w-full py-2.5 px-3 rounded bg-[#fdf2f2] hover:bg-[#fee2e2] text-[#a6192e] text-xs font-bold border border-[#fecaca] transition flex items-center justify-center gap-1.5 disabled:opacity-50">
-              <UserCheck className="w-4 h-4 text-[#a6192e]"/>
-              <span>Đăng nhập nhanh bằng tài khoản Demo (demo@example.com)</span>
-            </button>
-          </div>
         </div>
 
         {/* Footer links */}

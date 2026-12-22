@@ -58,16 +58,6 @@ def get_current_user(token: Optional[str] = Depends(oauth2_scheme)) -> dict:
     if not token:
         raise HTTPException(status_code=401, detail="Chưa đăng nhập")
     conn = get_db()
-    if token == "demo-token-bypass":
-        user = conn.execute("SELECT * FROM users WHERE email = 'demo@example.com'").fetchone()
-        conn.close()
-        if user:
-            return row_to_user(user)
-    if token == "admin-token-bypass":
-        user = conn.execute("SELECT * FROM users WHERE email = 'admin@example.com'").fetchone()
-        conn.close()
-        if user:
-            return row_to_user(user)
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGO])
         user_id = payload.get("sub")

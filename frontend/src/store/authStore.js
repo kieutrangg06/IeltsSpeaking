@@ -60,10 +60,6 @@ export function useAuthStore() {
       setState({ user: null, token: null, isAuthenticated: false, isLoading: false });
       return;
     }
-    if (token === "demo-token-bypass" || token === "admin-token-bypass") {
-      setState({ user, token, isAuthenticated: true, isLoading: false });
-      return;
-    }
     try {
       const me = await authApi.getMe();
       localStorage.setItem("ielts_ai_user", JSON.stringify(me));

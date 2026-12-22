@@ -73,15 +73,8 @@ export default function LandingPage() {
           {isAuthenticated ? (<Link href="/dashboard" className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded bg-white hover:bg-gray-50 text-gray-800 font-semibold text-sm border border-gray-300 shadow-sm transition">
               <span>Vào Bảng điều khiển</span>
             </Link>) : (<Link href="/login" className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded bg-white hover:bg-gray-50 text-gray-800 font-semibold text-sm border border-gray-300 shadow-sm transition">
-              <span>Đăng nhập thử nghiệm</span>
+              <span>Đăng nhập tài khoản</span>
             </Link>)}
-        </div>
-
-        {/* Demo Account Box */}
-        <div className="mt-8 p-3.5 rounded bg-white border border-gray-200 text-xs text-gray-600 max-w-md shadow-sm">
-          <span className="font-semibold text-gray-800">Tài khoản trải nghiệm mẫu: </span>
-          <span className="font-mono text-[#a6192e] bg-[#fdf2f2] px-1.5 py-0.5 rounded border border-[#fecaca]">demo@example.com</span> /{" "}
-          <span className="font-mono text-[#a6192e] bg-[#fdf2f2] px-1.5 py-0.5 rounded border border-[#fecaca]">Demo123456!</span>
         </div>
       </section>
 

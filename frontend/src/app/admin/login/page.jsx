@@ -32,19 +32,7 @@ export default function AdminLoginPage() {
                 setError(err.response.data.detail);
             }
             else if (!err.response) {
-                if (loginEmail.toLowerCase() === "admin@example.com" && loginPass === "Admin123456!") {
-                    setAuth({
-                        id: "admin-uuid-bypass",
-                        email: "admin@example.com",
-                        full_name: "Quản trị viên Hệ thống",
-                        target_band: 8.5,
-                        is_admin: true,
-                        created_at: new Date().toISOString(),
-                    }, "admin-token-bypass");
-                    router.push("/admin");
-                    return;
-                }
-                setError("Không thể kết nối đến máy chủ Backend (Port 8000). Vui lòng chạy file start_backend.bat trước.");
+                setError("Không thể kết nối đến máy chủ Backend (Port 8000). Vui lòng chạy uvicorn app.main:app --reload --port 8000.");
             }
             else {
                 setError("Email quản trị hoặc mật khẩu không chính xác. Vui lòng thử lại.");
@@ -58,12 +46,6 @@ export default function AdminLoginPage() {
     const handleSubmit = async (e) => {
         e.preventDefault();
         await performAdminLogin(email, password);
-    };
-    // Hàm xử lý sự kiện / nghiệp vụ: handleFillAdmin
-    const handleFillAdmin = async () => {
-        setEmail("admin@example.com");
-        setPassword("Admin123456!");
-        await performAdminLogin("admin@example.com", "Admin123456!");
     };
     return (<div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col justify-center items-center px-4 py-12 font-sans selection:bg-red-500 selection:text-white">
       <div className="w-full max-w-md">
@@ -120,14 +102,6 @@ export default function AdminLoginPage() {
                 </>)}
             </button>
           </form>
-
-          {/* Quick Admin Autofill */}
-          <div className="mt-6 pt-5 border-t border-slate-700/60 text-center">
-            <button type="button" onClick={handleFillAdmin} disabled={loading} className="w-full py-2.5 px-3 rounded-lg bg-slate-900/80 hover:bg-slate-900 text-slate-300 hover:text-white text-xs font-semibold border border-slate-700 transition flex items-center justify-center gap-2 disabled:opacity-50">
-              <ShieldCheck className="w-4 h-4 text-red-400"/>
-              <span>Điền nhanh Admin: admin@example.com</span>
-            </button>
-          </div>
         </div>
 
         {/* Link back to candidate portal */}
