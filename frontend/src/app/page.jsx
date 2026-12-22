@@ -1,75 +1,54 @@
 "use client";
-
 import React, { useEffect } from "react";
 import Link from "next/link";
 import { useAuthStore } from "@/store/authStore";
-import { Header } from "@/components/Header";
-import {
-  Mic,
-  BarChart3,
-  CheckCircle2,
-  BookOpen,
-  TrendingUp,
-  ArrowRight,
-  FileCheck,
-  Award,
-} from "lucide-react";
-
+import { Header } from "@/components/AppLayout";
+import { Mic, BarChart3, CheckCircle2, BookOpen, TrendingUp, ArrowRight, FileCheck, Award, } from "lucide-react";
 export default function LandingPage() {
-  const { isAuthenticated, initAuth } = useAuthStore();
-
-  useEffect(() => {
-    initAuth();
-  }, [initAuth]);
-
-  const features = [
-    {
-      icon: Mic,
-      title: "Ghi âm & Chuyển giọng nói",
-      description:
-        "Tích hợp Web Audio API và mô hình Whisper/Gemini giúp chuyển đổi giọng nói tiếng Anh thành văn bản chính xác kèm dấu câu rõ ràng.",
-    },
-    {
-      icon: BarChart3,
-      title: "Chấm điểm chuẩn IELTS",
-      description:
-        "Chấm điểm theo thang 0 - 9.0 (bước nhảy 0.5) dựa trên 4 tiêu chí: Độ trôi chảy (FC), Vốn từ vựng (LR), Ngữ pháp (GRA) và Phát âm.",
-    },
-    {
-      icon: CheckCircle2,
-      title: "Phân tích & Sửa lỗi chi tiết",
-      description:
-        "Chỉ rõ từng vị trí sai ngữ pháp, câu từ lủng củng và cung cấp câu sửa đúng kèm giải thích chi tiết bằng tiếng Việt.",
-    },
-    {
-      icon: BookOpen,
-      title: "Nâng cấp từ vựng Band cao",
-      description:
-        "Gợi ý các từ vựng học thuật, collocation tự nhiên và thành ngữ phù hợp theo ngữ cảnh bài nói để nâng band điểm.",
-    },
-    {
-      icon: Award,
-      title: "Bài mẫu Band 8.0+ tham khảo",
-      description:
-        "Tạo bài nói mẫu đạt chuẩn Band 8.0+ dựa trên chính ý tưởng và luận điểm mà bạn vừa trình bày.",
-    },
-    {
-      icon: TrendingUp,
-      title: "Biểu đồ theo dõi tiến bộ",
-      description:
-        "Lưu trữ toàn bộ lịch sử thi thử và biểu diễn sự tiến bộ qua từng buổi luyện tập bằng biểu đồ trực quan.",
-    },
-  ];
-
-  return (
-    <div className="min-h-screen bg-[#f8fafc] text-gray-900 flex flex-col selection:bg-[#a6192e] selection:text-white font-sans">
+    const { isAuthenticated, initAuth } = useAuthStore();
+    useEffect(() => {
+        initAuth();
+    }, [initAuth]);
+    const features = [
+        {
+            icon: Mic,
+            title: "Ghi âm & Chuyển giọng nói",
+            description: "Tích hợp Web Audio API và mô hình Whisper/Gemini giúp chuyển đổi giọng nói tiếng Anh thành văn bản chính xác kèm dấu câu rõ ràng.",
+        },
+        {
+            icon: BarChart3,
+            title: "Chấm điểm chuẩn IELTS",
+            description: "Chấm điểm theo thang 0 - 9.0 (bước nhảy 0.5) dựa trên 4 tiêu chí: Độ trôi chảy (FC), Vốn từ vựng (LR), Ngữ pháp (GRA) và Phát âm.",
+        },
+        {
+            icon: CheckCircle2,
+            title: "Phân tích & Sửa lỗi chi tiết",
+            description: "Chỉ rõ từng vị trí sai ngữ pháp, câu từ lủng củng và cung cấp câu sửa đúng kèm giải thích chi tiết bằng tiếng Việt.",
+        },
+        {
+            icon: BookOpen,
+            title: "Nâng cấp từ vựng Band cao",
+            description: "Gợi ý các từ vựng học thuật, collocation tự nhiên và thành ngữ phù hợp theo ngữ cảnh bài nói để nâng band điểm.",
+        },
+        {
+            icon: Award,
+            title: "Bài mẫu Band 8.0+ tham khảo",
+            description: "Tạo bài nói mẫu đạt chuẩn Band 8.0+ dựa trên chính ý tưởng và luận điểm mà bạn vừa trình bày.",
+        },
+        {
+            icon: TrendingUp,
+            title: "Biểu đồ theo dõi tiến bộ",
+            description: "Lưu trữ toàn bộ lịch sử thi thử và biểu diễn sự tiến bộ qua từng buổi luyện tập bằng biểu đồ trực quan.",
+        },
+    ];
+    return (<div className="min-h-screen bg-[#f8fafc] text-gray-900 flex flex-col selection:bg-[#a6192e] selection:text-white font-sans">
       <Header />
 
       {/* Hero Section */}
       <section className="pt-12 pb-16 md:pt-16 md:pb-20 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto flex flex-col items-center text-center">
         {/* Academic Student Project Badge */}
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#fdf2f2] border border-[#fecaca] text-[#a6192e] text-xs font-semibold mb-6">
-          <FileCheck className="w-4 h-4 text-[#a6192e]" />
+          <FileCheck className="w-4 h-4 text-[#a6192e]"/>
           <span>Hệ thống Mô phỏng Phòng thi IELTS Speaking Trực tuyến</span>
         </div>
 
@@ -84,29 +63,16 @@ export default function LandingPage() {
 
         {/* Action CTAs */}
         <div className="mt-8 flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-          <Link
-            href={isAuthenticated ? "/practice" : "/register"}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded bg-[#a6192e] hover:bg-[#871223] text-white font-bold text-sm shadow transition active:scale-95 uppercase tracking-wide"
-          >
+          <Link href={isAuthenticated ? "/practice" : "/register"} className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded bg-[#a6192e] hover:bg-[#871223] text-white font-bold text-sm shadow transition active:scale-95 uppercase tracking-wide">
             <span>Bắt đầu Luyện thi ngay</span>
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="w-4 h-4"/>
           </Link>
 
-          {isAuthenticated ? (
-            <Link
-              href="/dashboard"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded bg-white hover:bg-gray-50 text-gray-800 font-semibold text-sm border border-gray-300 shadow-sm transition"
-            >
+          {isAuthenticated ? (<Link href="/dashboard" className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded bg-white hover:bg-gray-50 text-gray-800 font-semibold text-sm border border-gray-300 shadow-sm transition">
               <span>Vào Bảng điều khiển</span>
-            </Link>
-          ) : (
-            <Link
-              href="/login"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded bg-white hover:bg-gray-50 text-gray-800 font-semibold text-sm border border-gray-300 shadow-sm transition"
-            >
+            </Link>) : (<Link href="/login" className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded bg-white hover:bg-gray-50 text-gray-800 font-semibold text-sm border border-gray-300 shadow-sm transition">
               <span>Đăng nhập thử nghiệm</span>
-            </Link>
-          )}
+            </Link>)}
         </div>
 
         {/* Demo Account Box */}
@@ -166,21 +132,16 @@ export default function LandingPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {features.map((feature, idx) => {
             const Icon = feature.icon;
-            return (
-              <div
-                key={idx}
-                className="p-5 rounded-lg bg-white border border-gray-200 shadow-sm hover:border-[#a6192e] transition flex flex-col justify-between"
-              >
+            return (<div key={idx} className="p-5 rounded-lg bg-white border border-gray-200 shadow-sm hover:border-[#a6192e] transition flex flex-col justify-between">
                 <div>
                   <div className="w-10 h-10 rounded bg-[#fdf2f2] border border-[#fecaca] flex items-center justify-center text-[#a6192e] mb-4">
-                    <Icon className="w-5 h-5" />
+                    <Icon className="w-5 h-5"/>
                   </div>
                   <h3 className="text-base font-bold text-gray-900 mb-1.5">{feature.title}</h3>
                   <p className="text-xs text-gray-600 leading-relaxed">{feature.description}</p>
                 </div>
-              </div>
-            );
-          })}
+              </div>);
+        })}
         </div>
       </section>
 
@@ -200,8 +161,8 @@ export default function LandingPage() {
             {/* Official 3 IELTS Partners branding matching ielts.org */}
             <div className="flex flex-wrap items-center gap-6 sm:gap-8 text-xs font-bold tracking-wider uppercase text-white/90">
               <div className="flex items-center gap-1.5">
-                <span className="inline-block w-2.5 h-2.5 rounded-full bg-white" />
-                <span className="inline-block w-2.5 h-2.5 rounded-full bg-white mr-1" />
+                <span className="inline-block w-2.5 h-2.5 rounded-full bg-white"/>
+                <span className="inline-block w-2.5 h-2.5 rounded-full bg-white mr-1"/>
                 <span>BRITISH COUNCIL</span>
               </div>
               <div className="flex items-center gap-1">
@@ -227,6 +188,5 @@ export default function LandingPage() {
           </div>
         </div>
       </footer>
-    </div>
-  );
+    </div>);
 }
