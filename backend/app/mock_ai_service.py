@@ -1,3 +1,4 @@
+# Bộ chấm điểm & phân tích ngôn ngữ nội bộ (chạy dự phòng khi MOCK_AI=true hoặc khi mất mạng / không có API key)
 import re
 import math
 from typing import Dict, Any, List
