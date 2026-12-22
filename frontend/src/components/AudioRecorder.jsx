@@ -2,7 +2,7 @@
 "use client";
 import React, { useState, useRef, useEffect, forwardRef, useImperativeHandle } from "react";
 import { Mic, Square, RotateCcw, Volume2, AlertCircle, CheckCircle, Radio, FileText } from "lucide-react";
-import { formatTime } from "@/lib/utils";
+const formatTime = (s) => `${Math.floor(s / 60).toString().padStart(2, "0")}:${(s % 60).toString().padStart(2, "0")}`;
 export const AudioRecorder = forwardRef(({ onRecordingComplete, onRecordingStateChange, isSubmitting = false, disabled = false, maxSeconds }, ref) => {
     const [isRecording, setIsRecording] = useState(false);
     const [recordingDuration, setRecordingDuration] = useState(0);

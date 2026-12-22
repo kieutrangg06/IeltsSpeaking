@@ -2,7 +2,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { Clock, AlertTriangle } from "lucide-react";
-import { formatTime } from "@/lib/utils";
+const formatTime = (s) => `${Math.floor(s / 60).toString().padStart(2, "0")}:${(s % 60).toString().padStart(2, "0")}`;
 export const Timer = ({ totalSeconds, isRunning, onFinish, label = "Thời gian làm bài", }) => {
     const [timeLeft, setTimeLeft] = useState(totalSeconds);
     useEffect(() => {
