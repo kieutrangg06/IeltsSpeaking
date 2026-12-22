@@ -9,7 +9,6 @@ from app.mock_ai_service import generate_mock_evaluation, generate_mock_transcri
 BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 load_dotenv(os.path.join(BACKEND_DIR, ".env"))
 
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 MOCK_AI = os.getenv("MOCK_AI", "true").lower() == "true"
 
@@ -71,27 +70,12 @@ def _normalize_result(raw: dict) -> dict:
     }
 
 
-# Chuyển giọng nói thành văn bản (ưu tiên: Trình duyệt -> OpenAI Whisper -> Gemini -> Mock)
+# Chuyển giọng nói thành văn bản (ưu tiên: Trình duyệt -> Gemini -> Mock)
 async def transcribe_audio(audio_path: str, question_text: str = "", part: int = 1, client_transcript: str = "") -> str:
-    """Chuyển giọng nói thành văn bản (ưu tiên transcript trình duyệt -> Whisper -> Gemini -> Mock)."""
+    """Chuyển giọng nói thành văn bản (ưu tiên transcript trình duyệt -> Gemini -> Mock)."""
     cleaned = (client_transcript or "").strip()
     if len(cleaned) > 2:
         return cleaned
-
-    if OPENAI_API_KEY.startswith("sk-") and not MOCK_AI and os.path.exists(audio_path):
-        try:
-            async with httpx.AsyncClient(timeout=15.0) as client:
-                with open(audio_path, "rb") as f:
-                    res = await client.post(
-                        "https://api.openai.com/v1/audio/transcriptions",
-                        headers={"Authorization": f"Bearer {OPENAI_API_KEY}"},
-                        files={"file": (os.path.basename(audio_path), f, "audio/webm")},
-                        data={"model": "whisper-1", "language": "en"},
-                    )
-                if res.status_code == 200 and res.json().get("text"):
-                    return res.json()["text"].strip()
-        except Exception:
-            pass
 
     if GEMINI_API_KEY and os.path.exists(audio_path):
         try:
@@ -120,31 +104,13 @@ async def transcribe_audio(audio_path: str, question_text: str = "", part: int =
     return generate_mock_transcript(question_text, part)
 
 
-# Chấm điểm IELTS Speaking (gọi OpenAI/Gemini; nếu MOCK_AI=true hoặc lỗi mạng sẽ dùng Mock)
+# Chấm điểm IELTS Speaking (gọi Gemini; nếu MOCK_AI=true hoặc lỗi mạng sẽ dùng Mock)
 async def evaluate_speaking(question_text: str, transcript: str) -> dict:
-    """Chấm điểm IELTS Speaking (OpenAI -> Gemini -> Mock offline)."""
-    if MOCK_AI or (not OPENAI_API_KEY and not GEMINI_API_KEY):
+    """Chấm điểm IELTS Speaking (Gemini -> Mock offline)."""
+    if MOCK_AI or not GEMINI_API_KEY:
         return _normalize_result(generate_mock_evaluation(question_text, transcript))
 
     prompt = SYSTEM_PROMPT.replace("{question_text}", question_text).replace("{transcript}", transcript)
-
-    if OPENAI_API_KEY.startswith("sk-"):
-        try:
-            async with httpx.AsyncClient(timeout=15.0) as client:
-                res = await client.post(
-                    "https://api.openai.com/v1/chat/completions",
-                    headers={"Authorization": f"Bearer {OPENAI_API_KEY}", "Content-Type": "application/json"},
-                    json={
-                        "model": "gpt-4o-mini",
-                        "messages": [{"role": "user", "content": prompt}],
-                        "response_format": {"type": "json_object"},
-                        "temperature": 0.2,
-                    },
-                )
-                if res.status_code == 200:
-                    return _normalize_result(json.loads(res.json()["choices"][0]["message"]["content"]))
-        except Exception:
-            pass
 
     if GEMINI_API_KEY:
         try:
