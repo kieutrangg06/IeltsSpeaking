@@ -93,7 +93,7 @@ async def transcribe_audio(audio_path: str, question_text: str = "", part: int =
         except Exception:
             pass
 
-    if GEMINI_API_KEY.startswith("AIza") and os.path.exists(audio_path):
+    if GEMINI_API_KEY and os.path.exists(audio_path):
         try:
             with open(audio_path, "rb") as f:
                 audio_b64 = base64.b64encode(f.read()).decode("utf-8")
@@ -105,14 +105,15 @@ async def transcribe_audio(audio_path: str, question_text: str = "", part: int =
                 "generationConfig": {"temperature": 0.0},
             }
             async with httpx.AsyncClient(timeout=10.0) as client:
-                res = await client.post(
-                    f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key={GEMINI_API_KEY}",
-                    json=payload,
-                )
-                if res.status_code == 200:
-                    text = res.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
-                    if text:
-                        return text
+                for model in ["gemini-3.5-flash", "gemini-3.1-flash-lite"]:
+                    res = await client.post(
+                        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI_API_KEY}",
+                        json=payload,
+                    )
+                    if res.status_code == 200:
+                        text = res.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+                        if text:
+                            return text
         except Exception:
             pass
 
@@ -145,20 +146,21 @@ async def evaluate_speaking(question_text: str, transcript: str) -> dict:
         except Exception:
             pass
 
-    if GEMINI_API_KEY.startswith("AIza"):
+    if GEMINI_API_KEY:
         try:
             async with httpx.AsyncClient(timeout=12.0) as client:
-                res = await client.post(
-                    f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key={GEMINI_API_KEY}",
-                    json={
-                        "contents": [{"parts": [{"text": prompt}]}],
-                        "generationConfig": {"response_mime_type": "application/json", "temperature": 0.2},
-                    },
-                )
-                if res.status_code == 200:
-                    raw = res.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
-                    raw = re.sub(r"^```json\s*|\s*```$", "", raw)
-                    return _normalize_result(json.loads(raw))
+                for model in ["gemini-3.5-flash", "gemini-3.1-flash-lite"]:
+                    res = await client.post(
+                        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI_API_KEY}",
+                        json={
+                            "contents": [{"parts": [{"text": prompt}]}],
+                            "generationConfig": {"response_mime_type": "application/json", "temperature": 0.2},
+                        },
+                    )
+                    if res.status_code == 200:
+                        raw = res.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+                        raw = re.sub(r"^```json\s*|\s*```$", "", raw)
+                        return _normalize_result(json.loads(raw))
         except Exception:
             pass
 
