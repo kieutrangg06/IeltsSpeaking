@@ -18,7 +18,7 @@ def run_seed():
 
     db = SessionLocal()
     try:
-        # 1. Create Demo User
+        # 1. Create Demo Candidate (Student) User
         demo_user = db.query(User).filter(User.email == "demo@example.com").first()
         if not demo_user:
             demo_user = User(
@@ -27,17 +27,38 @@ def run_seed():
                 hashed_password=security.get_password_hash("Demo123456!"),
                 full_name="Demo Candidate",
                 target_band=7.5,
-                is_admin=True
+                is_admin=False
             )
             db.add(demo_user)
             db.commit()
             db.refresh(demo_user)
-            print(f"[Seed] Created demo user (Admin): {demo_user.email}")
+            print(f"[Seed] Created demo candidate user: {demo_user.email}")
         else:
-            if not demo_user.is_admin:
-                demo_user.is_admin = True
+            if demo_user.is_admin:
+                demo_user.is_admin = False
                 db.commit()
-            print(f"[Seed] Demo user already exists (Admin={demo_user.is_admin}): {demo_user.email}")
+            print(f"[Seed] Demo candidate user already exists (is_admin=False): {demo_user.email}")
+
+        # 2. Create System Admin User
+        admin_user = db.query(User).filter(User.email == "admin@example.com").first()
+        if not admin_user:
+            admin_user = User(
+                id=uuid.uuid4(),
+                email="admin@example.com",
+                hashed_password=security.get_password_hash("Admin123456!"),
+                full_name="Quản trị viên Hệ thống",
+                target_band=8.5,
+                is_admin=True
+            )
+            db.add(admin_user)
+            db.commit()
+            db.refresh(admin_user)
+            print(f"[Seed] Created system admin user: {admin_user.email}")
+        else:
+            if not admin_user.is_admin:
+                admin_user.is_admin = True
+                db.commit()
+            print(f"[Seed] System admin user already exists (is_admin=True): {admin_user.email}")
 
         # Check if topics already seeded
         existing_topics_count = db.query(Topic).count()

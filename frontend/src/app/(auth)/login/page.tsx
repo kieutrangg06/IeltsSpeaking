@@ -23,7 +23,11 @@ export default function LoginPage() {
     try {
       const response = await authApi.login({ email: loginEmail, password: loginPass });
       setAuth(response.user, response.access_token);
-      router.push("/dashboard");
+      if (response.user.is_admin) {
+        router.push("/admin");
+      } else {
+        router.push("/dashboard");
+      }
     } catch (err: any) {
       if (err.response?.data?.detail) {
         setError(err.response.data.detail);
@@ -80,8 +84,11 @@ export default function LoginPage() {
               Exam Practice
             </span>
           </Link>
-          <h2 className="text-2xl font-bold text-gray-900 tracking-tight">Đăng nhập hệ thống</h2>
-          <p className="text-xs text-gray-500 mt-1">Đăng nhập để vào phòng thi thử và xem tiến độ luyện tập</p>
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#fdf2f2] border border-[#fecaca] text-[#a6192e] text-xs font-bold mb-2">
+            <span>Cổng Đăng Nhập Thí Sinh (Candidate Portal)</span>
+          </div>
+          <h2 className="text-2xl font-bold text-gray-900 tracking-tight">Đăng nhập tài khoản</h2>
+          <p className="text-xs text-gray-500 mt-1">Vào phòng luyện thi IELTS Speaking và theo dõi tiến độ điểm số cá nhân</p>
         </div>
 
         {/* Card */}
@@ -161,13 +168,23 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* Footer link */}
-        <p className="text-center text-xs text-gray-500 mt-5">
-          Chưa có tài khoản thí sinh?{" "}
-          <Link href="/register" className="font-semibold text-[#a6192e] hover:underline">
-            Đăng ký tài khoản mới
-          </Link>
-        </p>
+        {/* Footer links */}
+        <div className="mt-5 space-y-2 text-center text-xs">
+          <p className="text-gray-500">
+            Chưa có tài khoản thí sinh?{" "}
+            <Link href="/register" className="font-semibold text-[#a6192e] hover:underline">
+              Đăng ký tài khoản mới
+            </Link>
+          </p>
+          <div className="pt-2 border-t border-gray-200">
+            <Link
+              href="/admin/login"
+              className="inline-flex items-center gap-1 font-semibold text-gray-600 hover:text-[#a6192e] transition"
+            >
+              <span>Bạn là Quản trị viên hệ thống? Cổng Quản Trị (Admin Portal) &rarr;</span>
+            </Link>
+          </div>
+        </div>
       </div>
     </div>
   );

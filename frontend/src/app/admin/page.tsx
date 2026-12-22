@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { AuthGuard } from "@/components/AuthGuard";
+import { AdminGuard } from "@/components/AdminGuard";
 import { adminApi, questionApi } from "@/lib/api";
 import { Question, Topic } from "@/types";
 import {
@@ -21,6 +21,7 @@ import {
   Loader2,
   Filter,
   BarChart,
+  RotateCcw,
 } from "lucide-react";
 
 export default function AdminPage() {
@@ -210,7 +211,7 @@ export default function AdminPage() {
   };
 
   return (
-    <AuthGuard>
+    <AdminGuard>
       <div className="max-w-7xl mx-auto space-y-6 pb-16 font-sans">
         {/* Toast Notification */}
         {notification && (
@@ -236,21 +237,31 @@ export default function AdminPage() {
           </div>
 
           <div className="flex items-center gap-2.5">
-            <Link
-              href="/dashboard"
+            <button
+              onClick={loadAllData}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-white hover:bg-gray-50 text-gray-700 font-semibold text-xs border border-gray-300 shadow-xs transition disabled:opacity-50"
+              title="Tải lại dữ liệu hệ thống"
+            >
+              <RotateCcw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+              <span>Làm mới</span>
+            </button>
+
+            <button
+              onClick={() => setShowTopicModal(true)}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-white hover:bg-gray-50 text-gray-700 font-semibold text-xs border border-gray-300 shadow-xs transition"
             >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Về Dashboard</span>
-            </Link>
+              <Plus className="w-4 h-4 text-gray-600" />
+              <span>Thêm Chủ đề</span>
+            </button>
 
-            <Link
-              href="/practice"
+            <button
+              onClick={handleOpenCreateQuestion}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#a6192e] hover:bg-[#871223] text-white font-bold text-xs shadow-sm transition uppercase tracking-wide"
             >
-              <BookOpen className="w-4 h-4" />
-              <span>Xem Phòng Thi</span>
-            </Link>
+              <Plus className="w-4 h-4" />
+              <span>Thêm Câu hỏi mới</span>
+            </button>
           </div>
         </div>
 
@@ -731,6 +742,6 @@ export default function AdminPage() {
           </div>
         )}
       </div>
-    </AuthGuard>
+    </AdminGuard>
   );
 }

@@ -12,6 +12,7 @@ import {
   AlertCircle,
   Loader2,
   Save,
+  ShieldCheck,
 } from "lucide-react";
 
 export default function ProfilePage() {
@@ -59,10 +60,12 @@ export default function ProfilePage() {
       <div className="max-w-3xl mx-auto space-y-6 animate-fadeIn pb-12 font-sans">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
-            Thông Tin Thí Sinh & Mục Tiêu
+            {user?.is_admin ? "Hồ Sơ Quản Trị Viên" : "Thông Tin Thí Sinh & Mục Tiêu"}
           </h1>
           <p className="text-xs sm:text-sm text-gray-600 mt-1">
-            Điều chỉnh tên hiển thị và đặt mục tiêu điểm số IELTS Speaking mong muốn.
+            {user?.is_admin
+              ? "Quản lý thông tin tài khoản Quản trị hệ thống IELTS Speaking AI."
+              : "Điều chỉnh tên hiển thị và đặt mục tiêu điểm số IELTS Speaking mong muốn."}
           </p>
         </div>
 
@@ -119,35 +122,47 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            {/* Target Band Selection */}
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                Mục tiêu IELTS Speaking Band
-              </label>
-              <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
-                {targetBandOptions.map((band) => {
-                  const selected = targetBand === band;
-                  return (
-                    <button
-                      type="button"
-                      key={band}
-                      onClick={() => setTargetBand(band)}
-                      className={`py-2 rounded text-xs font-bold transition flex flex-col items-center justify-center ${
-                        selected
-                          ? "bg-[#a6192e] text-white shadow-sm"
-                          : "bg-white border border-gray-200 text-gray-700 hover:border-[#a6192e]"
-                      }`}
-                    >
-                      <Target className="w-3 h-3 mb-0.5 opacity-70" />
-                      <span>{band.toFixed(1)}</span>
-                    </button>
-                  );
-                })}
+            {/* Target Band for Candidate or Role Badge for Admin */}
+            {!user?.is_admin ? (
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                  Mục tiêu IELTS Speaking Band
+                </label>
+                <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
+                  {targetBandOptions.map((band) => {
+                    const selected = targetBand === band;
+                    return (
+                      <button
+                        type="button"
+                        key={band}
+                        onClick={() => setTargetBand(band)}
+                        className={`py-2 rounded text-xs font-bold transition flex flex-col items-center justify-center ${
+                          selected
+                            ? "bg-[#a6192e] text-white shadow-sm"
+                            : "bg-white border border-gray-200 text-gray-700 hover:border-[#a6192e]"
+                        }`}
+                      >
+                        <Target className="w-3 h-3 mb-0.5 opacity-70" />
+                        <span>{band.toFixed(1)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-[11px] text-gray-500 mt-2">
+                  Mục tiêu này sẽ xuất hiện trên trang Dashboard để theo dõi khoảng cách tiến bộ của bạn.
+                </p>
               </div>
-              <p className="text-[11px] text-gray-500 mt-2">
-                Mục tiêu này sẽ xuất hiện trên trang Dashboard để theo dõi khoảng cách tiến bộ của bạn.
-              </p>
-            </div>
+            ) : (
+              <div className="p-4 rounded-lg bg-red-50 border border-red-200 flex items-start gap-3">
+                <ShieldCheck className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="text-xs font-bold text-red-900">Vai trò: Quản trị viên Toàn quyền (Super Admin)</h4>
+                  <p className="text-xs text-red-700 mt-0.5">
+                    Tài khoản có quyền quản trị toàn diện hệ thống: quản lý ngân hàng câu hỏi đề thi, giám sát học viên và bài thi nộp lên hệ thống.
+                  </p>
+                </div>
+              </div>
+            )}
 
             <div className="pt-4 border-t border-gray-100 flex justify-end">
               <button

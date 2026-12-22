@@ -218,9 +218,10 @@ export default function LandingPage() {
             <div className="flex flex-wrap gap-4 sm:gap-6 font-medium">
               <span className="hover:text-white cursor-pointer transition">About us</span>
               <span className="hover:text-white cursor-pointer transition">Accessibility</span>
-              <span className="hover:text-white cursor-pointer transition">Complaints</span>
               <span className="hover:text-white cursor-pointer transition">Legal & policies</span>
-              <span className="hover:text-white cursor-pointer transition">Sitemap</span>
+              <Link href="/admin/login" className="text-white/80 hover:text-white underline transition">
+                Cổng Quản Trị Viên (Admin)
+              </Link>
             </div>
             <p>© 2026. IELTS Speaking Simulation. Hệ thống thi thử IELTS Speaking.</p>
           </div>

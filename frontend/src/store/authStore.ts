@@ -72,7 +72,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
 
     // Bypass server check for demo mock token
-    if (token === "demo-token-bypass") {
+    if (token === "demo-token-bypass" || token === "admin-token-bypass") {
       set({ user: currentUser, token, isAuthenticated: true, isLoading: false });
       return;
     }

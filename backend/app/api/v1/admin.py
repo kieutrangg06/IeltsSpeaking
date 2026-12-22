@@ -78,7 +78,7 @@ class AdminSubmissionItem(BaseModel):
 @router.get("/stats", response_model=AdminStatsResponse)
 def get_admin_stats(
     db: Session = Depends(deps.get_db),
-    current_user: User = Depends(deps.get_current_user)
+    current_user: User = Depends(deps.get_current_admin_user)
 ):
     total_users = db.query(func.count(User.id)).scalar() or 0
     total_topics = db.query(func.count(Topic.id)).scalar() or 0
@@ -99,7 +99,7 @@ def get_admin_stats(
 @router.get("/users", response_model=List[AdminUserItem])
 def get_admin_users(
     db: Session = Depends(deps.get_db),
-    current_user: User = Depends(deps.get_current_user)
+    current_user: User = Depends(deps.get_current_admin_user)
 ):
     users = db.query(User).order_by(User.created_at.desc()).all()
     result = []
@@ -121,7 +121,7 @@ def get_admin_users(
 @router.get("/submissions", response_model=List[AdminSubmissionItem])
 def get_admin_submissions(
     db: Session = Depends(deps.get_db),
-    current_user: User = Depends(deps.get_current_user)
+    current_user: User = Depends(deps.get_current_admin_user)
 ):
     subs = db.query(Submission).options(
         joinedload(Submission.user),
@@ -155,7 +155,7 @@ def get_admin_submissions(
 def create_topic(
     data: TopicCreate,
     db: Session = Depends(deps.get_db),
-    current_user: User = Depends(deps.get_current_user)
+    current_user: User = Depends(deps.get_current_admin_user)
 ):
     topic = Topic(title=data.title.strip(), part=data.part)
     db.add(topic)
@@ -169,7 +169,7 @@ def update_topic(
     topic_id: int,
     data: TopicUpdate,
     db: Session = Depends(deps.get_db),
-    current_user: User = Depends(deps.get_current_user)
+    current_user: User = Depends(deps.get_current_admin_user)
 ):
     topic = db.query(Topic).filter(Topic.id == topic_id).first()
     if not topic:
@@ -187,7 +187,7 @@ def update_topic(
 def delete_topic(
     topic_id: int,
     db: Session = Depends(deps.get_db),
-    current_user: User = Depends(deps.get_current_user)
+    current_user: User = Depends(deps.get_current_admin_user)
 ):
     topic = db.query(Topic).filter(Topic.id == topic_id).first()
     if not topic:
@@ -203,7 +203,7 @@ def delete_topic(
 def create_question(
     data: QuestionCreate,
     db: Session = Depends(deps.get_db),
-    current_user: User = Depends(deps.get_current_user)
+    current_user: User = Depends(deps.get_current_admin_user)
 ):
     topic = db.query(Topic).filter(Topic.id == data.topic_id).first()
     if not topic:
@@ -227,7 +227,7 @@ def update_question(
     question_id: int,
     data: QuestionUpdate,
     db: Session = Depends(deps.get_db),
-    current_user: User = Depends(deps.get_current_user)
+    current_user: User = Depends(deps.get_current_admin_user)
 ):
     q = db.query(Question).filter(Question.id == question_id).first()
     if not q:
@@ -255,7 +255,7 @@ def update_question(
 def delete_question(
     question_id: int,
     db: Session = Depends(deps.get_db),
-    current_user: User = Depends(deps.get_current_user)
+    current_user: User = Depends(deps.get_current_admin_user)
 ):
     q = db.query(Question).filter(Question.id == question_id).first()
     if not q:

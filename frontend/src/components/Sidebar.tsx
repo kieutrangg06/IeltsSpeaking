@@ -11,7 +11,9 @@ import {
   User,
   LogOut,
   Target,
+  ShieldCheck,
   ShieldAlert,
+  BookOpen,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -23,13 +25,19 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
   const pathname = usePathname();
   const { user, logout } = useAuthStore();
 
-  const navigation = [
+  const candidateNavigation = [
     { name: "Tổng quan", href: "/dashboard", icon: LayoutDashboard },
     { name: "Phòng luyện nói", href: "/practice", icon: Mic },
     { name: "Lịch sử bài thi", href: "/history", icon: HistoryIcon },
     { name: "Hồ sơ thí sinh", href: "/profile", icon: User },
-    { name: "Quản trị Admin", href: "/admin", icon: ShieldAlert },
   ];
+
+  const adminNavigation = [
+    { name: "Tổng quan Quản trị", href: "/admin", icon: LayoutDashboard },
+    { name: "Hồ sơ quản trị", href: "/profile", icon: User },
+  ];
+
+  const navigation = user?.is_admin ? adminNavigation : candidateNavigation;
 
   return (
     <>
@@ -94,9 +102,20 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
           {user && (
             <div className="mb-3 p-3 rounded-lg bg-white border border-gray-200 shadow-xs">
               <div className="flex items-center justify-between">
-                <span className="text-xs text-gray-500 font-medium">Mục tiêu</span>
+                <span className="text-xs text-gray-500 font-medium">
+                  {user.is_admin ? "Vai trò" : "Mục tiêu"}
+                </span>
                 <span className="text-xs font-bold text-[#a6192e] flex items-center gap-1">
-                  <Target className="w-3.5 h-3.5" /> Band {user.target_band?.toFixed(1) || "6.5"}
+                  {user.is_admin ? (
+                    <>
+                      <ShieldCheck className="w-3.5 h-3.5 text-[#a6192e]" />
+                      <span>Quản trị viên</span>
+                    </>
+                  ) : (
+                    <>
+                      <Target className="w-3.5 h-3.5" /> Band {user.target_band?.toFixed(1) || "6.5"}
+                    </>
+                  )}
                 </span>
               </div>
             </div>

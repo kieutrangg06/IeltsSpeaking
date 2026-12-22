@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { useAuthStore } from "@/store/authStore";
-import { Target, Menu, LogOut, ArrowRight, User } from "lucide-react";
+import { Target, Menu, LogOut, ArrowRight, User, ShieldCheck } from "lucide-react";
 
 interface HeaderProps {
   onToggleSidebar?: () => void;
@@ -26,7 +26,10 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
           </button>
         )}
 
-        <Link href={isAuthenticated ? "/dashboard" : "/"} className="flex items-center gap-2 group">
+        <Link
+          href={isAuthenticated ? (user?.is_admin ? "/admin" : "/dashboard") : "/"}
+          className="flex items-center gap-2 group"
+        >
           <span className="font-extrabold text-white text-2xl tracking-tight uppercase">
             IELTS<span className="text-xs font-normal align-super ml-0.5 opacity-80">™</span>
           </span>
@@ -38,18 +41,27 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
 
         {/* Desktop Navigation Links */}
         <nav className="hidden lg:flex items-center gap-6 text-xs font-semibold text-white/90">
-          <Link href="/practice" className="hover:text-white transition">
-            Phòng Luyện Thi
-          </Link>
-          <Link href="/dashboard" className="hover:text-white transition">
-            Bảng Điểm Thí Sinh
-          </Link>
-          <Link href="/history" className="hover:text-white transition">
-            Lịch Sử Bài Thi
-          </Link>
-          <Link href="/admin" className="hover:text-white transition bg-white/10 px-2.5 py-1 rounded">
-            Quản Trị
-          </Link>
+          {!user?.is_admin ? (
+            <>
+              <Link href="/practice" className="hover:text-white transition">
+                Phòng Luyện Thi
+              </Link>
+              <Link href="/dashboard" className="hover:text-white transition">
+                Bảng Điểm Thí Sinh
+              </Link>
+              <Link href="/history" className="hover:text-white transition">
+                Lịch Sử Bài Thi
+              </Link>
+            </>
+          ) : (
+            <Link
+              href="/admin"
+              className="hover:text-white transition bg-black/25 border border-white/30 px-3 py-1 rounded text-amber-200 font-bold flex items-center gap-1.5"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-amber-300" />
+              <span>Bảng Quản Trị Hệ Thống</span>
+            </Link>
+          )}
         </nav>
       </div>
 
@@ -57,12 +69,19 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
       <div className="flex items-center gap-3">
         {isAuthenticated && user ? (
           <div className="flex items-center gap-3">
-            {/* Target band indicator */}
-            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded bg-[#871223] border border-white/20 text-xs">
-              <Target className="w-3.5 h-3.5 text-white" />
-              <span className="text-white/80">Mục tiêu:</span>
-              <span className="font-bold text-white">Band {user.target_band?.toFixed(1) || "6.5"}</span>
-            </div>
+            {/* Target band indicator or Admin Role */}
+            {!user.is_admin ? (
+              <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded bg-[#871223] border border-white/20 text-xs">
+                <Target className="w-3.5 h-3.5 text-white" />
+                <span className="text-white/80">Mục tiêu:</span>
+                <span className="font-bold text-white">Band {user.target_band?.toFixed(1) || "6.5"}</span>
+              </div>
+            ) : (
+              <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded bg-black/25 border border-amber-300/40 text-xs text-amber-200 font-semibold">
+                <ShieldCheck className="w-3.5 h-3.5 text-amber-300" />
+                <span>Quản trị viên</span>
+              </div>
+            )}
 
             {/* User profile dropdown pill */}
             <Link
