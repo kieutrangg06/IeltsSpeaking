@@ -13,6 +13,7 @@ export default function AdminLoginPage() {
     const [password, setPassword] = useState("");
     const [error, setError] = useState(null);
     const [loading, setLoading] = useState(false);
+    // Hàm xử lý sự kiện / nghiệp vụ: performAdminLogin
     const performAdminLogin = async (loginEmail, loginPass) => {
         setError(null);
         setLoading(true);
@@ -53,10 +54,12 @@ export default function AdminLoginPage() {
             setLoading(false);
         }
     };
+    // Hàm xử lý sự kiện / nghiệp vụ: handleSubmit
     const handleSubmit = async (e) => {
         e.preventDefault();
         await performAdminLogin(email, password);
     };
+    // Hàm xử lý sự kiện / nghiệp vụ: handleFillAdmin
     const handleFillAdmin = async () => {
         setEmail("admin@example.com");
         setPassword("Admin123456!");

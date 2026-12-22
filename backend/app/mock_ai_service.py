@@ -4,6 +4,7 @@ import math
 from typing import Dict, Any, List
 
 
+# Tạo văn bản mẫu theo ngữ cảnh câu hỏi khi không nhận diện được giọng nói
 def generate_mock_transcript(question_text: str, part: int = 1) -> str:
     """Generate a context-aware sample response based directly on the asked question."""
     q_lower = question_text.lower()
@@ -228,6 +229,7 @@ GRAMMAR_RULES = [
 ]
 
 
+# Phân tích độ dài, từ nối, lỗi ngữ pháp cơ bản và chấm điểm nội bộ khi chạy offline
 def generate_mock_evaluation(question_text: str, transcript: str) -> Dict[str, Any]:
     """
     Intelligently analyzes the candidate's ACTUAL transcript.

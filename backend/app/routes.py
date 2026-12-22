@@ -27,6 +27,7 @@ def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt(rounds=12)).decode("utf-8")
 
 
+# Kiểm tra mật khẩu người dùng nhập vào có khớp với chuỗi hash trong DB không
 def verify_password(plain: str, hashed: str) -> bool:
     try:
         return bcrypt.checkpw(plain.encode("utf-8"), hashed.encode("utf-8"))
@@ -34,11 +35,13 @@ def verify_password(plain: str, hashed: str) -> bool:
         return False
 
 
+# Tạo thẻ phiên JWT (ký bằng HS256, thời hạn 24 giờ) chứa ID người dùng
 def create_token(user_id: str) -> str:
     expire = datetime.now(timezone.utc) + timedelta(minutes=TOKEN_EXPIRE_MIN)
     return jwt.encode({"sub": user_id, "exp": expire}, JWT_SECRET, algorithm=JWT_ALGO)
 
 
+# Chuyển 1 dòng dữ liệu sqlite3.Row thành dict User (ẩn cột hashed_password)
 def row_to_user(row) -> dict:
     return {
         "id": row["id"],
@@ -50,6 +53,7 @@ def row_to_user(row) -> dict:
     }
 
 
+# Dependency giải mã JWT từ Header Authorization để xác định user đang đăng nhập
 def get_current_user(token: Optional[str] = Depends(oauth2_scheme)) -> dict:
     if not token:
         raise HTTPException(status_code=401, detail="Chưa đăng nhập")
@@ -78,6 +82,7 @@ def get_current_user(token: Optional[str] = Depends(oauth2_scheme)) -> dict:
     return row_to_user(user)
 
 
+# Dependency kiểm tra quyền Quản trị viên (nếu is_admin == False sẽ chặn lỗi 403)
 def get_admin_user(user: dict = Depends(get_current_user)) -> dict:
     if not user["is_admin"]:
         raise HTTPException(status_code=403, detail="Chỉ Quản trị viên (Admin) mới có quyền truy cập")
@@ -89,6 +94,7 @@ router = APIRouter()
 
 # --- 1. ĐĂNG KÝ & ĐĂNG NHẬP ---
 @router.post("/auth/register", status_code=201)
+# API Đăng ký: kiểm tra email trùng, băm mật khẩu, lưu vào bảng users và trả về JWT
 def register(data: dict = Body(...)):
     email = (data.get("email") or "").strip().lower()
     password = data.get("password") or ""
@@ -114,6 +120,7 @@ def register(data: dict = Body(...)):
 
 
 @router.post("/auth/login")
+# API Đăng nhập: xác thực email/mật khẩu, trả về access_token JWT và thông tin user
 def login(data: dict = Body(...)):
     email = (data.get("email") or "").strip().lower()
     password = data.get("password") or ""
@@ -126,12 +133,14 @@ def login(data: dict = Body(...)):
 
 
 @router.get("/auth/me")
+# API lấy thông tin tài khoản hiện đang đăng nhập dựa vào token
 def get_me(user: dict = Depends(get_current_user)):
     return user
 
 
 # --- 2. NGÂN HÀNG CHỦ ĐỀ & CÂU HỎI ---
 @router.get("/questions/topics")
+# API lấy danh sách chủ đề IELTS (có thể lọc theo Part 1, 2 hoặc 3)
 def get_topics(part: Optional[int] = Query(None, ge=1, le=3)):
     conn = get_db()
     if part is not None:
@@ -143,6 +152,7 @@ def get_topics(part: Optional[int] = Query(None, ge=1, le=3)):
 
 
 @router.get("/questions")
+# API lấy danh sách câu hỏi (hỗ trợ lọc theo part, topic_id và từ khóa search)
 def get_questions(part: Optional[int] = None, topic_id: Optional[int] = None, search: Optional[str] = None):
     sql = """
         SELECT q.*, t.title AS topic_title, t.part AS topic_part
@@ -177,6 +187,7 @@ def get_questions(part: Optional[int] = None, topic_id: Optional[int] = None, se
 
 
 @router.get("/questions/{question_id}")
+# API lấy chi tiết 1 câu hỏi theo ID kèm dàn ý Cue-card và gợi ý
 def get_question_detail(question_id: int):
     conn = get_db()
     r = conn.execute(
@@ -198,6 +209,7 @@ def get_question_detail(question_id: int):
 
 # --- 3. NỘP BÀI THU ÂM & CHẤM ĐIỂM AI ---
 @router.post("/practice/submit", status_code=201)
+# API nộp bài nói: kiểm tra file audio <= 25MB, lưu vào uploads/, gọi STT + AI chấm điểm và lưu DB
 async def submit_speaking(
     question_id: int = Form(...),
     audio_file: UploadFile = File(...),
@@ -290,6 +302,7 @@ def _format_submission(r) -> dict:
 
 
 @router.get("/history/submissions")
+# API lấy danh sách lịch sử các bài đã nộp của chính thí sinh đang đăng nhập
 def get_submissions(limit: int = 50, offset: int = 0, user: dict = Depends(get_current_user)):
     conn = get_db()
     rows = conn.execute(
@@ -305,6 +318,7 @@ def get_submissions(limit: int = 50, offset: int = 0, user: dict = Depends(get_c
 
 
 @router.get("/history/submissions/{sub_id}")
+# API lấy chi tiết kết quả 1 bài thi cụ thể (chỉ chủ nhân bài thi mới xem được)
 def get_submission_detail(sub_id: str, user: dict = Depends(get_current_user)):
     conn = get_db()
     r = conn.execute(
@@ -322,6 +336,7 @@ def get_submission_detail(sub_id: str, user: dict = Depends(get_current_user)):
 
 
 @router.get("/history/stats")
+# API tính tổng bài, điểm trung bình/cao nhất và mảng tiến độ vẽ biểu đồ Dashboard
 def get_stats(user: dict = Depends(get_current_user)):
     conn = get_db()
     rows = conn.execute(
@@ -363,11 +378,13 @@ def get_stats(user: dict = Depends(get_current_user)):
 
 # --- 5. HỒ SƠ CÁ NHÂN ---
 @router.get("/profile")
+# API xem thông tin hồ sơ cá nhân của user hiện tại
 def get_profile(user: dict = Depends(get_current_user)):
     return user
 
 
 @router.put("/profile")
+# API cập nhật họ tên và mục tiêu Band điểm (target_band) vào bảng users
 def update_profile(data: dict = Body(...), user: dict = Depends(get_current_user)):
     full_name = (data.get("full_name") or user["full_name"]).strip()
     target_band = float(data.get("target_band", user["target_band"]))
@@ -381,6 +398,7 @@ def update_profile(data: dict = Body(...), user: dict = Depends(get_current_user
 
 # --- 6. QUẢN TRỊ ADMIN ---
 @router.get("/admin/stats")
+# API Admin: đếm tổng user, topic, question, submission và điểm trung bình toàn hệ thống
 def admin_stats(admin: dict = Depends(get_admin_user)):
     conn = get_db()
     total_users = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
@@ -399,6 +417,7 @@ def admin_stats(admin: dict = Depends(get_admin_user)):
 
 
 @router.get("/admin/users")
+# API Admin: lấy danh sách toàn bộ tài khoản kèm số lượng bài đã nộp
 def admin_users(admin: dict = Depends(get_admin_user)):
     conn = get_db()
     rows = conn.execute(
@@ -409,6 +428,7 @@ def admin_users(admin: dict = Depends(get_admin_user)):
 
 
 @router.get("/admin/submissions")
+# API Admin: lấy 100 bài nộp gần nhất toàn trường kèm audio để giám sát
 def admin_submissions(admin: dict = Depends(get_admin_user)):
     conn = get_db()
     rows = conn.execute(
@@ -421,6 +441,7 @@ def admin_submissions(admin: dict = Depends(get_admin_user)):
 
 
 @router.post("/admin/topics", status_code=201)
+# API Admin: thêm mới một chủ đề (Topic) vào SQLite
 def admin_create_topic(data: dict = Body(...), admin: dict = Depends(get_admin_user)):
     conn = get_db()
     cur = conn.execute("INSERT INTO topics (title, part) VALUES (?, ?)", (data["title"].strip(), int(data["part"])))
@@ -431,6 +452,7 @@ def admin_create_topic(data: dict = Body(...), admin: dict = Depends(get_admin_u
 
 
 @router.put("/admin/topics/{topic_id}")
+# API Admin: cập nhật tên hoặc Part của một chủ đề
 def admin_update_topic(topic_id: int, data: dict = Body(...), admin: dict = Depends(get_admin_user)):
     conn = get_db()
     cur = conn.execute("SELECT * FROM topics WHERE id = ?", (topic_id,)).fetchone()
@@ -447,6 +469,7 @@ def admin_update_topic(topic_id: int, data: dict = Body(...), admin: dict = Depe
 
 
 @router.delete("/admin/topics/{topic_id}", status_code=204)
+# API Admin: xóa chủ đề (các câu hỏi liên quan tự xóa theo nhờ CASCADE)
 def admin_delete_topic(topic_id: int, admin: dict = Depends(get_admin_user)):
     conn = get_db()
     conn.execute("DELETE FROM topics WHERE id = ?", (topic_id,))
@@ -456,6 +479,7 @@ def admin_delete_topic(topic_id: int, admin: dict = Depends(get_admin_user)):
 
 
 @router.post("/admin/questions", status_code=201)
+# API Admin: thêm câu hỏi mới vào ngân hàng đề thi
 def admin_create_question(data: dict = Body(...), admin: dict = Depends(get_admin_user)):
     cue = json.dumps(data["cue_card_points"], ensure_ascii=False) if data.get("cue_card_points") else None
     conn = get_db()
@@ -478,6 +502,7 @@ def admin_create_question(data: dict = Body(...), admin: dict = Depends(get_admi
 
 
 @router.put("/admin/questions/{question_id}")
+# API Admin: chỉnh sửa nội dung câu hỏi, Cue-card hoặc gợi ý
 def admin_update_question(question_id: int, data: dict = Body(...), admin: dict = Depends(get_admin_user)):
     conn = get_db()
     cur = conn.execute("SELECT * FROM questions WHERE id = ?", (question_id,)).fetchone()
@@ -504,6 +529,7 @@ def admin_update_question(question_id: int, data: dict = Body(...), admin: dict 
 
 
 @router.delete("/admin/questions/{question_id}", status_code=204)
+# API Admin: xóa câu hỏi khỏi ngân hàng đề thi
 def admin_delete_question(question_id: int, admin: dict = Depends(get_admin_user)):
     conn = get_db()
     conn.execute("DELETE FROM questions WHERE id = ?", (question_id,))

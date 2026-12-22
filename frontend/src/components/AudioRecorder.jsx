@@ -35,6 +35,7 @@ export const AudioRecorder = forwardRef(({ onRecordingComplete, onRecordingState
             resetRecording();
         },
     }));
+    // Hàm xử lý sự kiện / nghiệp vụ: startRecording
     const startRecording = async () => {
         setErrorMessage(null);
         audioChunksRef.current = [];
@@ -96,6 +97,7 @@ export const AudioRecorder = forwardRef(({ onRecordingComplete, onRecordingState
                 : err.message || "Không thể khởi động microphone.");
         }
     };
+    // Hàm xử lý sự kiện / nghiệp vụ: startSpeechRecognition
     const startSpeechRecognition = () => {
         try {
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -163,6 +165,7 @@ export const AudioRecorder = forwardRef(({ onRecordingComplete, onRecordingState
             console.warn("Visualizer failed to start", e);
         }
     };
+    // Hàm xử lý sự kiện / nghiệp vụ: stopRecording
     const stopRecording = () => {
         if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
             mediaRecorderRef.current.stop();
@@ -199,6 +202,7 @@ export const AudioRecorder = forwardRef(({ onRecordingComplete, onRecordingState
         setRecordingDuration(0);
         setErrorMessage(null);
     };
+    // Hàm xử lý sự kiện / nghiệp vụ: handleTranscriptChange
     const handleTranscriptChange = (newVal) => {
         setTranscript(newVal);
         transcriptRef.current = newVal;
@@ -206,6 +210,7 @@ export const AudioRecorder = forwardRef(({ onRecordingComplete, onRecordingState
             onRecordingComplete(audioBlobRef.current, newVal);
         }
     };
+    // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
     useEffect(() => {
         return () => {
             stopRecording();

@@ -5,9 +5,11 @@ import { Clock, AlertTriangle } from "lucide-react";
 const formatTime = (s) => `${Math.floor(s / 60).toString().padStart(2, "0")}:${(s % 60).toString().padStart(2, "0")}`;
 export const Timer = ({ totalSeconds, isRunning, onFinish, label = "Thời gian làm bài", }) => {
     const [timeLeft, setTimeLeft] = useState(totalSeconds);
+    // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
     useEffect(() => {
         setTimeLeft(totalSeconds);
     }, [totalSeconds]);
+    // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
     useEffect(() => {
         if (!isRunning)
             return;

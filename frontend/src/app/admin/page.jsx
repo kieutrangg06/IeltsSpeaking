@@ -42,6 +42,7 @@ export default function AdminPage() {
         setNotification(msg);
         setTimeout(() => setNotification(null), 3500);
     };
+    // Hàm xử lý sự kiện / nghiệp vụ: loadAllData
     const loadAllData = async () => {
         setLoading(true);
         try {
@@ -68,6 +69,7 @@ export default function AdminPage() {
             setLoading(false);
         }
     };
+    // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
     useEffect(() => {
         loadAllData();
     }, []);
@@ -85,6 +87,7 @@ export default function AdminPage() {
             setFormTopicId(topics[0].id);
         setShowQuestionModal(true);
     };
+    // Hàm xử lý sự kiện / nghiệp vụ: handleOpenEditQuestion
     const handleOpenEditQuestion = (q) => {
         setEditingQuestion(q);
         setFormTopicId(q.topic_id);
@@ -93,6 +96,7 @@ export default function AdminPage() {
         setFormSampleIdeas(q.sample_ideas || "");
         setShowQuestionModal(true);
     };
+    // Hàm xử lý sự kiện / nghiệp vụ: handleSaveQuestion
     const handleSaveQuestion = async (e) => {
         e.preventDefault();
         if (!formQuestionText.trim() || !formTopicId)
@@ -127,6 +131,7 @@ export default function AdminPage() {
             alert("Lỗi khi lưu câu hỏi: " + err);
         }
     };
+    // Hàm xử lý sự kiện / nghiệp vụ: handleDeleteQuestion
     const handleDeleteQuestion = async (id) => {
         if (!confirm("Bạn có chắc chắn muốn xóa câu hỏi này khỏi ngân hàng đề thi?"))
             return;
@@ -158,6 +163,7 @@ export default function AdminPage() {
             alert("Lỗi khi tạo chủ đề: " + err);
         }
     };
+    // Hàm xử lý sự kiện / nghiệp vụ: togglePlayAudio
     const togglePlayAudio = (sub) => {
         if (!sub.audio_path)
             return;

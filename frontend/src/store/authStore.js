@@ -22,6 +22,7 @@ function readStoredAuth() {
 export function useAuthStore() {
   const [state, setState] = useState(() => ({ ...readStoredAuth(), isLoading: true }));
 
+  // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
   useEffect(() => {
     const sync = () => setState({ ...readStoredAuth(), isLoading: false });
     sync();

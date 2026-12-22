@@ -12,7 +12,9 @@ export default function DashboardPage() {
     const [stats, setStats] = useState(null);
     const [recentSubmissions, setRecentSubmissions] = useState([]);
     const [loading, setLoading] = useState(true);
+    // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
     useEffect(() => {
+        // Hàm xử lý sự kiện / nghiệp vụ: fetchData
         const fetchData = async () => {
             try {
                 const [statsData, subData] = await Promise.all([

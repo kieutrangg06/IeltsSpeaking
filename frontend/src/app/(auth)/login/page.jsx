@@ -13,6 +13,7 @@ export default function LoginPage() {
     const [password, setPassword] = useState("");
     const [error, setError] = useState(null);
     const [loading, setLoading] = useState(false);
+    // Hàm xử lý sự kiện / nghiệp vụ: performLogin
     const performLogin = async (loginEmail, loginPass) => {
         setError(null);
         setLoading(true);
@@ -54,10 +55,12 @@ export default function LoginPage() {
             setLoading(false);
         }
     };
+    // Hàm xử lý sự kiện / nghiệp vụ: handleSubmit
     const handleSubmit = async (e) => {
         e.preventDefault();
         await performLogin(email, password);
     };
+    // Hàm xử lý sự kiện / nghiệp vụ: handleFillDemo
     const handleFillDemo = async () => {
         setEmail("demo@example.com");
         setPassword("Demo123456!");

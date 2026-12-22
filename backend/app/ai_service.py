@@ -42,6 +42,7 @@ Return ONLY valid JSON:
 """
 
 
+# Làm tròn điểm về thang 0.0 - 9.0 với bước nhảy 0.5 chuẩn IELTS
 def _round_band(val) -> float:
     try:
         num = max(0.0, min(9.0, float(val)))
@@ -50,6 +51,7 @@ def _round_band(val) -> float:
         return 6.0
 
 
+# Chuẩn hóa cấu trúc JSON kết quả chấm điểm từ AI để luôn khớp giao diện
 def _normalize_result(raw: dict) -> dict:
     crit = raw.get("criteria_scores", {})
     fc = _round_band(crit.get("fluency_and_coherence", 6.0))
@@ -69,6 +71,7 @@ def _normalize_result(raw: dict) -> dict:
     }
 
 
+# Chuyển giọng nói thành văn bản (ưu tiên: Trình duyệt -> OpenAI Whisper -> Gemini -> Mock)
 async def transcribe_audio(audio_path: str, question_text: str = "", part: int = 1, client_transcript: str = "") -> str:
     """Chuyển giọng nói thành văn bản (ưu tiên transcript trình duyệt -> Whisper -> Gemini -> Mock)."""
     cleaned = (client_transcript or "").strip()
@@ -116,6 +119,7 @@ async def transcribe_audio(audio_path: str, question_text: str = "", part: int =
     return generate_mock_transcript(question_text, part)
 
 
+# Chấm điểm IELTS Speaking (gọi OpenAI/Gemini; nếu MOCK_AI=true hoặc lỗi mạng sẽ dùng Mock)
 async def evaluate_speaking(question_text: str, transcript: str) -> dict:
     """Chấm điểm IELTS Speaking (OpenAI -> Gemini -> Mock offline)."""
     if MOCK_AI or (not OPENAI_API_KEY and not GEMINI_API_KEY):

@@ -212,7 +212,9 @@ export function AuthGuard({ children }) {
   const { isAuthenticated, isLoading, initAuth } = useAuthStore();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
   useEffect(() => { initAuth(); }, [initAuth]);
+  // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
   useEffect(() => {
     if (!isLoading && !isAuthenticated) router.replace("/login");
   }, [isLoading, isAuthenticated, router]);
@@ -244,11 +246,13 @@ export function AdminGuard({ children }) {
   const [mounted, setMounted] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
   useEffect(() => {
     setMounted(true);
     initAuth();
   }, [initAuth]);
 
+  // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
   useEffect(() => {
     if (!isLoading && !isAuthenticated && mounted) router.replace("/admin/login");
   }, [isLoading, isAuthenticated, mounted, router]);

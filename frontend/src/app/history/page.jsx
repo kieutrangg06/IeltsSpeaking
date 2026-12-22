@@ -10,7 +10,9 @@ export default function HistoryPage() {
     const [loading, setLoading] = useState(true);
     const [playingAudioId, setPlayingAudioId] = useState(null);
     const audioRef = React.useRef(null);
+    // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
     useEffect(() => {
+        // Hàm xử lý sự kiện / nghiệp vụ: fetchHistory
         const fetchHistory = async () => {
             try {
                 const data = await historyApi.getSubmissions();
@@ -25,6 +27,7 @@ export default function HistoryPage() {
         };
         fetchHistory();
     }, []);
+    // Hàm xử lý sự kiện / nghiệp vụ: togglePlayAudio
     const togglePlayAudio = (sub) => {
         if (!sub.audio_path)
             return;

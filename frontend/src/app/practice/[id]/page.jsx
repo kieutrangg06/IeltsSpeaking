@@ -29,7 +29,9 @@ export default function PracticeRoomPage() {
     const [submissionStep, setSubmissionStep] = useState(1);
     const [submitError, setSubmitError] = useState(null);
     const recorderRef = useRef(null);
+    // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
     useEffect(() => {
+        // Hàm xử lý sự kiện / nghiệp vụ: fetchQuestion
         const fetchQuestion = async () => {
             try {
                 const data = await questionApi.getQuestion(questionId);

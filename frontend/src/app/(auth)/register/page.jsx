@@ -14,6 +14,7 @@ export default function RegisterPage() {
     const [password, setPassword] = useState("");
     const [error, setError] = useState(null);
     const [loading, setLoading] = useState(false);
+    // Hàm xử lý sự kiện / nghiệp vụ: handleSubmit
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError(null);

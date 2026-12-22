@@ -7,6 +7,7 @@ import { Header } from "@/components/AppLayout";
 import { Mic, BarChart3, CheckCircle2, BookOpen, TrendingUp, ArrowRight, FileCheck, Award, } from "lucide-react";
 export default function LandingPage() {
     const { isAuthenticated, initAuth } = useAuthStore();
+    // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
     useEffect(() => {
         initAuth();
     }, [initAuth]);

@@ -53,7 +53,9 @@ export default function PracticeQuestionBankPage() {
         };
         fetchTopics();
     }, []);
+    // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
     useEffect(() => {
+        // Hàm xử lý sự kiện / nghiệp vụ: fetchQuestions
         const fetchQuestions = async () => {
             setLoading(true);
             try {
