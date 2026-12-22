@@ -14,7 +14,7 @@ export default function AdminLoginPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState(null);
     const [loading, setLoading] = useState(false);
-    // Hàm xử lý sự kiện / nghiệp vụ: performAdminLogin
+    // Gọi API đăng nhập và kiểm tra chặt is_admin === true mới cho vào trang /admin
     const performAdminLogin = async (loginEmail, loginPass) => {
         setError(null);
         setLoading(true);
@@ -43,7 +43,7 @@ export default function AdminLoginPage() {
             setLoading(false);
         }
     };
-    // Hàm xử lý sự kiện / nghiệp vụ: handleSubmit
+    // Xử lý khi bấm nút Đăng nhập Quản trị
     const handleSubmit = async (e) => {
         e.preventDefault();
         await performAdminLogin(email, password);

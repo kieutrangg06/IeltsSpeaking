@@ -15,7 +15,7 @@ export default function RegisterPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState(null);
     const [loading, setLoading] = useState(false);
-    // Hàm xử lý sự kiện / nghiệp vụ: handleSubmit
+    // Kiểm tra mật khẩu >= 6 ký tự, gọi API đăng ký rồi tự đăng nhập vào /dashboard
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError(null);

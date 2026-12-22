@@ -2,14 +2,15 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { Clock, AlertTriangle } from "lucide-react";
+// Định dạng giây thành mm:ss
 const formatTime = (s) => `${Math.floor(s / 60).toString().padStart(2, "0")}:${(s % 60).toString().padStart(2, "0")}`;
 export const Timer = ({ totalSeconds, isRunning, onFinish, label = "Thời gian làm bài", }) => {
     const [timeLeft, setTimeLeft] = useState(totalSeconds);
-    // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
+    // Đặt lại thời gian mỗi khi đổi câu hỏi hoặc đổi giai đoạn Part 2
     useEffect(() => {
         setTimeLeft(totalSeconds);
     }, [totalSeconds]);
-    // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
+    // Đếm ngược mỗi 1 giây khi isRunning === true; hết giờ thì gọi hàm onFinish()
     useEffect(() => {
         if (!isRunning)
             return;

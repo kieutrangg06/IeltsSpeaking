@@ -8,10 +8,10 @@ DB_PATH = os.path.join(BACKEND_DIR, "ielts_ai.db")
 
 
 def get_db():
-    conn = sqlite3.connect(DB_PATH, check_same_thread=False) # Cho phép nhiều request của FastAPI dùng kết nối mà không bị lỗi khóa luồng.
-    conn.row_factory = sqlite3.Row # đọc dữ liệu theo tên cột
-    conn.execute("PRAGMA journal_mode = WAL;")   # Bật chế độ WAL đọc/ghi mượt 
-    conn.execute("PRAGMA foreign_keys = ON;")    # Bật ràng buộc khóa ngoại
+    conn = sqlite3.connect(DB_PATH, check_same_thread=False)  # Cho phép nhiều request dùng chung kết nối
+    conn.row_factory = sqlite3.Row               # Đọc dữ liệu theo tên cột (giống dict)
+    conn.execute("PRAGMA journal_mode = WAL;")   # Bật chế độ WAL giúp đọc/ghi song song mượt hơn
+    conn.execute("PRAGMA foreign_keys = ON;")    # Bật ràng buộc khóa ngoại (CASCADE DELETE)
     return conn
 
 

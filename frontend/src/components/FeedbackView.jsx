@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { FileText, AlertTriangle, Award, Copy, Check, Volume2, BookOpen, Zap, CheckSquare } from "lucide-react";
 
+// Phân loại nhãn trình độ và màu sắc theo thang điểm Band IELTS
 function getBandBadge(band) {
     if (band >= 8.0) return { label: "Very Good User (Band 8.0+)", bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-300" };
     if (band >= 7.0) return { label: "Good User (Band 7.0 - 7.5)", bg: "bg-blue-50", text: "text-blue-700", border: "border-blue-300" };
@@ -57,6 +58,7 @@ function ScoreCard({ overallBand, fluencyScore, lexicalScore, grammarScore }) {
 export const FeedbackView = ({ submission }) => {
     const [copied, setCopied] = useState(false);
     const feedback = submission.feedback_json;
+    // Sao chép bài trả lời mẫu Band 8.0+ vào clipboard
     const handleCopyModelAnswer = () => {
         if (submission.model_answer) {
             navigator.clipboard.writeText(submission.model_answer);
@@ -64,6 +66,7 @@ export const FeedbackView = ({ submission }) => {
             setTimeout(() => setCopied(false), 2000);
         }
     };
+    // Ghép URL đầy đủ để phát lại file ghi âm từ thư mục /uploads của Backend
     const audioSrc = submission.audio_path
         ? submission.audio_path.startsWith("http")
             ? submission.audio_path

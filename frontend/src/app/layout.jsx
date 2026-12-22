@@ -1,5 +1,6 @@
 // Khung HTML gốc của toàn bộ website (nạp font Open Sans và CSS toàn cục)
 import "./globals.css";
+// Metadata SEO hiển thị trên tiêu đề tab trình duyệt
 export const metadata = {
     title: "IELTS Speaking Practice Portal | Hệ thống Luyện thi IELTS Speaking",
     description: "Phần mềm hỗ trợ luyện tập IELTS Speaking theo chuẩn đề thi Part 1, Part 2, Part 3. Thu âm và chấm điểm tự động theo thang điểm chuẩn IELTS.",

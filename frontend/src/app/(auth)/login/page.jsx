@@ -14,7 +14,7 @@ export default function LoginPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState(null);
     const [loading, setLoading] = useState(false);
-    // Hàm xử lý sự kiện / nghiệp vụ: performLogin
+    // Gọi API đăng nhập, lưu JWT vào localStorage rồi chuyển hướng theo vai trò (Admin / Thí sinh)
     const performLogin = async (loginEmail, loginPass) => {
         setError(null);
         setLoading(true);
@@ -43,7 +43,7 @@ export default function LoginPage() {
             setLoading(false);
         }
     };
-    // Hàm xử lý sự kiện / nghiệp vụ: handleSubmit
+    // Xử lý khi người dùng bấm nút Đăng nhập
     const handleSubmit = async (e) => {
         e.preventDefault();
         await performLogin(email, password);

@@ -41,6 +41,7 @@ export default function PracticeQuestionBankPage() {
     const [selectedPart, setSelectedPart] = useState(null);
     const [selectedTopicId, setSelectedTopicId] = useState(null);
     const [searchQuery, setSearchQuery] = useState("");
+    // Tải danh sách chủ đề 1 lần khi mở trang
     useEffect(() => {
         const fetchTopics = async () => {
             try {
@@ -53,9 +54,8 @@ export default function PracticeQuestionBankPage() {
         };
         fetchTopics();
     }, []);
-    // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
+    // Gọi API lọc câu hỏi mỗi khi đổi Part, Topic hoặc gõ tìm kiếm (trễ 250ms để tránh gọi liên tục)
     useEffect(() => {
-        // Hàm xử lý sự kiện / nghiệp vụ: fetchQuestions
         const fetchQuestions = async () => {
             setLoading(true);
             try {

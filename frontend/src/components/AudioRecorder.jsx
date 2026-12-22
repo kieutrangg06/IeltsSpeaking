@@ -2,6 +2,7 @@
 "use client";
 import React, { useState, useRef, useEffect, forwardRef, useImperativeHandle } from "react";
 import { Mic, Square, RotateCcw, Volume2, AlertCircle, CheckCircle, Radio, FileText } from "lucide-react";
+// Định dạng giây thành mm:ss (ví dụ 65 -> "01:05")
 const formatTime = (s) => `${Math.floor(s / 60).toString().padStart(2, "0")}:${(s % 60).toString().padStart(2, "0")}`;
 export const AudioRecorder = forwardRef(({ onRecordingComplete, onRecordingStateChange, isSubmitting = false, disabled = false, maxSeconds }, ref) => {
     const [isRecording, setIsRecording] = useState(false);
@@ -20,6 +21,7 @@ export const AudioRecorder = forwardRef(({ onRecordingComplete, onRecordingState
     const recognitionRef = useRef(null);
     const transcriptRef = useRef("");
     const audioBlobRef = useRef(null);
+    // Cho phép trang cha (PracticeRoomPage) gọi hàm start/stop/reset trực tiếp qua ref
     useImperativeHandle(ref, () => ({
         start: () => {
             if (!isRecording && !disabled) {
@@ -35,7 +37,7 @@ export const AudioRecorder = forwardRef(({ onRecordingComplete, onRecordingState
             resetRecording();
         },
     }));
-    // Hàm xử lý sự kiện / nghiệp vụ: startRecording
+    // Xin quyền micro, khởi tạo MediaRecorder thu âm và bật sóng âm + nhận diện giọng nói
     const startRecording = async () => {
         setErrorMessage(null);
         audioChunksRef.current = [];
@@ -97,7 +99,7 @@ export const AudioRecorder = forwardRef(({ onRecordingComplete, onRecordingState
                 : err.message || "Không thể khởi động microphone.");
         }
     };
-    // Hàm xử lý sự kiện / nghiệp vụ: startSpeechRecognition
+    // Bật Web Speech API của trình duyệt để chuyển giọng nói thành chữ trực tiếp (tiếng Anh)
     const startSpeechRecognition = () => {
         try {
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -126,6 +128,7 @@ export const AudioRecorder = forwardRef(({ onRecordingComplete, onRecordingState
             console.warn("Speech recognition unavailable:", e);
         }
     };
+    // Dùng AudioContext + AnalyserNode để vẽ cột sóng âm theo giọng nói lên thẻ <canvas>
     const setupVisualizer = (stream) => {
         try {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -165,7 +168,7 @@ export const AudioRecorder = forwardRef(({ onRecordingComplete, onRecordingState
             console.warn("Visualizer failed to start", e);
         }
     };
-    // Hàm xử lý sự kiện / nghiệp vụ: stopRecording
+    // Dừng ghi âm, tắt micro, dừng nhận diện giọng nói và dọn dẹp timer/animation
     const stopRecording = () => {
         if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
             mediaRecorderRef.current.stop();
@@ -192,6 +195,7 @@ export const AudioRecorder = forwardRef(({ onRecordingComplete, onRecordingState
         if (onRecordingStateChange)
             onRecordingStateChange(false);
     };
+    // Xóa bản ghi âm hiện tại để thí sinh thu âm lại từ đầu
     const resetRecording = () => {
         stopRecording();
         setAudioUrl(null);
@@ -202,7 +206,7 @@ export const AudioRecorder = forwardRef(({ onRecordingComplete, onRecordingState
         setRecordingDuration(0);
         setErrorMessage(null);
     };
-    // Hàm xử lý sự kiện / nghiệp vụ: handleTranscriptChange
+    // Cập nhật transcript khi thí sinh tự sửa lỗi chính tả trước lúc nộp bài
     const handleTranscriptChange = (newVal) => {
         setTranscript(newVal);
         transcriptRef.current = newVal;
@@ -210,7 +214,7 @@ export const AudioRecorder = forwardRef(({ onRecordingComplete, onRecordingState
             onRecordingComplete(audioBlobRef.current, newVal);
         }
     };
-    // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
+    // Tự động tắt micro khi rời khỏi trang thi
     useEffect(() => {
         return () => {
             stopRecording();

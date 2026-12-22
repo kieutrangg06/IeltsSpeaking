@@ -29,9 +29,8 @@ export default function PracticeRoomPage() {
     const [submissionStep, setSubmissionStep] = useState(1);
     const [submitError, setSubmitError] = useState(null);
     const recorderRef = useRef(null);
-    // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
+    // Tải chi tiết câu hỏi; nếu là Part 2 thì tự bật đồng hồ chuẩn bị 60 giây
     useEffect(() => {
-        // Hàm xử lý sự kiện / nghiệp vụ: fetchQuestion
         const fetchQuestion = async () => {
             try {
                 const data = await questionApi.getQuestion(questionId);
@@ -74,7 +73,7 @@ export default function PracticeRoomPage() {
         timerDuration = 60;
         timerLabel = "Thời gian trả lời Part 3 (60 giây)";
     }
-    // Handle Part 2 phase transition: from Prep (60s) -> Speaking (120s)
+    // Chuyển Part 2 từ chuẩn bị (60s) sang nói (120s) và tự bật micro thu âm
     const handleStartSpeakingPart2 = () => {
         setPart2Phase("speaking");
         setTimerKey((k) => k + 1);
@@ -84,7 +83,7 @@ export default function PracticeRoomPage() {
             recorderRef.current?.start();
         }, 200);
     };
-    // Timer finish handler
+    // Xử lý khi đồng hồ đếm về 0 (hết 60s chuẩn bị Part 2 -> tự nói; hết giờ nói -> tự dừng thu âm)
     const handleTimerFinish = () => {
         if (part === 2 && part2Phase === "prep") {
             // 60s prep finished -> automatically start speaking
@@ -96,7 +95,7 @@ export default function PracticeRoomPage() {
             setIsTimerRunning(false);
         }
     };
-    // Handle recorder state change from child component
+    // Đồng bộ bật/tắt đồng hồ đếm ngược theo trạng thái ghi âm của AudioRecorder
     const handleRecordingStateChange = (recording) => {
         if (recording) {
             setIsTimerRunning(true);
@@ -105,7 +104,7 @@ export default function PracticeRoomPage() {
             setIsTimerRunning(false);
         }
     };
-    // Submit audio and verified transcript
+    // Đóng gói file audio + transcript vào FormData gửi lên Backend chấm điểm AI rồi chuyển sang /results/[id]
     const handleSubmitAudio = async () => {
         if (!recordedBlob || !question)
             return;

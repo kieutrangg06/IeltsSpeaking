@@ -42,7 +42,7 @@ export default function AdminPage() {
         setNotification(msg);
         setTimeout(() => setNotification(null), 3500);
     };
-    // Hàm xử lý sự kiện / nghiệp vụ: loadAllData
+    // Tải đồng thời toàn bộ dữ liệu quản trị (thống kê, chủ đề, câu hỏi, học viên, bài nộp)
     const loadAllData = async () => {
         setLoading(true);
         try {
@@ -69,7 +69,7 @@ export default function AdminPage() {
             setLoading(false);
         }
     };
-    // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
+    // Tự động tải dữ liệu khi vào trang Admin
     useEffect(() => {
         loadAllData();
     }, []);
@@ -87,7 +87,7 @@ export default function AdminPage() {
             setFormTopicId(topics[0].id);
         setShowQuestionModal(true);
     };
-    // Hàm xử lý sự kiện / nghiệp vụ: handleOpenEditQuestion
+    // Mở modal sửa câu hỏi và điền sẵn dữ liệu cũ vào form
     const handleOpenEditQuestion = (q) => {
         setEditingQuestion(q);
         setFormTopicId(q.topic_id);
@@ -96,7 +96,7 @@ export default function AdminPage() {
         setFormSampleIdeas(q.sample_ideas || "");
         setShowQuestionModal(true);
     };
-    // Hàm xử lý sự kiện / nghiệp vụ: handleSaveQuestion
+    // Lưu câu hỏi (gọi API thêm mới hoặc cập nhật tùy theo editingQuestion)
     const handleSaveQuestion = async (e) => {
         e.preventDefault();
         if (!formQuestionText.trim() || !formTopicId)
@@ -131,7 +131,7 @@ export default function AdminPage() {
             alert("Lỗi khi lưu câu hỏi: " + err);
         }
     };
-    // Hàm xử lý sự kiện / nghiệp vụ: handleDeleteQuestion
+    // Xác nhận và gọi API xóa câu hỏi khỏi CSDL
     const handleDeleteQuestion = async (id) => {
         if (!confirm("Bạn có chắc chắn muốn xóa câu hỏi này khỏi ngân hàng đề thi?"))
             return;
@@ -163,7 +163,7 @@ export default function AdminPage() {
             alert("Lỗi khi tạo chủ đề: " + err);
         }
     };
-    // Hàm xử lý sự kiện / nghiệp vụ: togglePlayAudio
+    // Phát hoặc tạm dừng file ghi âm của thí sinh trong bảng giám sát
     const togglePlayAudio = (sub) => {
         if (!sub.audio_path)
             return;

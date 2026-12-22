@@ -12,9 +12,8 @@ export default function ResultsPage() {
     const submissionId = params.id;
     const [submission, setSubmission] = useState(null);
     const [loading, setLoading] = useState(true);
-    // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
+    // Tải chi tiết bài chấm điểm theo submissionId trên URL
     useEffect(() => {
-        // Hàm xử lý sự kiện / nghiệp vụ: fetchSubmission
         const fetchSubmission = async () => {
             try {
                 const data = await historyApi.getSubmission(submissionId);

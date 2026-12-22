@@ -12,14 +12,14 @@ export default function ProfilePage() {
     const [loading, setLoading] = useState(false);
     const [successMessage, setSuccessMessage] = useState(null);
     const [errorMessage, setErrorMessage] = useState(null);
-    // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
+    // Điền sẵn họ tên và mục tiêu Band hiện tại vào form khi có dữ liệu user
     useEffect(() => {
         if (user) {
             setFullName(user.full_name);
             setTargetBand(user.target_band);
         }
     }, [user]);
-    // Hàm xử lý sự kiện / nghiệp vụ: handleSubmit
+    // Gửi thông tin cập nhật lên Backend và đồng bộ lại localStorage
     const handleSubmit = async (e) => {
         e.preventDefault();
         setSuccessMessage(null);

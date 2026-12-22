@@ -1,18 +1,21 @@
+// Địa chỉ Backend API (mặc định localhost:8000)
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-// Hàm gọi API dùng fetch() thuần (tự động gắn JWT token từ localStorage)
+// Hàm gọi API dùng fetch() thuần: tự gắn JWT token và xử lý lỗi chung
 async function request(path, options = {}) {
   const headers = {};
   if (typeof window !== "undefined") {
     const token = localStorage.getItem("ielts_ai_token");
-    if (token) headers["Authorization"] = `Bearer ${token}`;
+    if (token) headers["Authorization"] = `Bearer ${token}`; // Gửi kèm vé JWT trong Header
   }
+  // Chỉ đặt Content-Type JSON khi không phải FormData (upload file audio dùng multipart tự động)
   if (!(options.body instanceof FormData)) {
     headers["Content-Type"] = "application/json";
   }
 
   const res = await fetch(`${API_BASE_URL}/api/v1${path}`, { ...options, headers });
 
+  // Nếu token hết hạn hoặc không hợp lệ (401) -> xóa phiên đăng nhập và đẩy về /login
   if (typeof window !== "undefined" && res.status === 401) {
     localStorage.removeItem("ielts_ai_token");
     localStorage.removeItem("ielts_ai_user");
@@ -22,7 +25,7 @@ async function request(path, options = {}) {
     }
   }
 
-  if (res.status === 204) return undefined;
+  if (res.status === 204) return undefined; // Mã 204 (Delete) không có nội dung JSON trả về
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -33,6 +36,7 @@ async function request(path, options = {}) {
   return data;
 }
 
+// Chuyển object tham số thành chuỗi query URL (ví dụ {part: 1} -> "?part=1")
 function toQuery(params) {
   if (!params) return "";
   const qs = Object.entries(params)

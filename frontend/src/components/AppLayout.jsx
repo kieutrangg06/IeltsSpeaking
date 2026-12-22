@@ -21,6 +21,7 @@ import {
   User,
 } from "lucide-react";
 
+// Thanh điều hướng trên cùng (hiển thị logo, menu, mục tiêu Band và nút đăng xuất)
 export function Header({ onToggleSidebar }) {
   const { user, isAuthenticated, logout } = useAuthStore();
 
@@ -115,6 +116,7 @@ export function Header({ onToggleSidebar }) {
   );
 }
 
+// Thanh menu bên trái (tự đổi danh mục theo vai trò Thí sinh hoặc Admin)
 export function Sidebar({ isOpen = false, onClose }) {
   const pathname = usePathname();
   const { user, logout } = useAuthStore();
@@ -207,14 +209,15 @@ export function Sidebar({ isOpen = false, onClose }) {
   );
 }
 
+// Lớp bảo vệ trang Thí sinh: chưa đăng nhập thì tự chuyển về /login
 export function AuthGuard({ children }) {
   const router = useRouter();
   const { isAuthenticated, isLoading, initAuth } = useAuthStore();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
+  // Kiểm tra token với Backend khi vào trang
   useEffect(() => { initAuth(); }, [initAuth]);
-  // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
+  // Nếu chưa đăng nhập -> đẩy về trang /login
   useEffect(() => {
     if (!isLoading && !isAuthenticated) router.replace("/login");
   }, [isLoading, isAuthenticated, router]);
@@ -240,19 +243,20 @@ export function AuthGuard({ children }) {
   );
 }
 
+// Lớp bảo vệ trang Admin (Lớp 1 ở Frontend): chặn nếu chưa đăng nhập hoặc is_admin === false (hiện 403)
 export function AdminGuard({ children }) {
   const router = useRouter();
   const { user, isAuthenticated, isLoading, initAuth, logout } = useAuthStore();
   const [mounted, setMounted] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
+  // Đánh dấu đã mount ở Client (tránh lỗi Hydration) và xác thực lại token
   useEffect(() => {
     setMounted(true);
     initAuth();
   }, [initAuth]);
 
-  // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
+  // Chưa đăng nhập -> đẩy về trang đăng nhập Admin
   useEffect(() => {
     if (!isLoading && !isAuthenticated && mounted) router.replace("/admin/login");
   }, [isLoading, isAuthenticated, mounted, router]);

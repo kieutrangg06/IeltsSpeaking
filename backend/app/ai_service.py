@@ -1,11 +1,11 @@
-# Dịch vụ chuyển giọng nói thành văn bản (STT) và chấm điểm IELTS Speaking bằng Google Gemini AI
-import base64 # Mã hóa file âm thanh .webm thành chuỗi ký tự Base64 để gửi qua mạng cho Google Gemini
-import json # Chuyển chuỗi JSON do Gemini trả về thành dict Python để đọc điểm và nhận xét.
+# Dịch vụ STT (chuyển giọng nói thành chữ) & chấm điểm IELTS Speaking qua Google Gemini AI
+import base64   # Mã hóa file audio sang chuỗi Base64 để gửi qua JSON
+import json     # Parse chuỗi JSON từ Gemini thành dict Python
 import os
-import re # cắt bỏ cặp thẻ ```json ... ``` nếu AI lỡ bọc thêm vào kết quả.
-import httpx # Thư viện gửi HTTP request bất đồng bộ (async) sang máy chủ Google Gemini.
-from dotenv import load_dotenv # Nạp nội dung file .env vào bộ nhớ để os.getenv đọc được.
-from fastapi import HTTPException # ném mã lỗi HTTP (500, 503) về cho Frontend khi thiếu key hoặc mất mạng.
+import re       # Xóa cặp thẻ ```json ... ``` nếu AI bọc thêm
+import httpx    # Gửi HTTP request bất đồng bộ (async) tới Gemini API
+from dotenv import load_dotenv      # Nạp biến môi trường từ file .env
+from fastapi import HTTPException   # Trả mã lỗi HTTP (500, 503) về Frontend
 
 BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 load_dotenv(os.path.join(BACKEND_DIR, ".env"))
@@ -71,29 +71,23 @@ def _normalize_result(raw: dict) -> dict:
 
 
 # Chuyển giọng nói thành văn bản (ưu tiên: Trình duyệt -> Google Gemini Audio)
-# Định nghĩa hàm bất đồng bộ (async) chuyển giọng nói thành chữ (-> str). 
-# Nhận vào đường dẫn file audio (audio_path), câu hỏi, part, và chữ do trình duyệt gửi lên (client_transcript).
 async def transcribe_audio(audio_path: str, question_text: str = "", part: int = 1, client_transcript: str = "") -> str:
-    # Lấy chữ từ trình duyệt/"" rồi .strip() để xóa khoảng trắng thừa ở hai đầu.
-    cleaned = (client_transcript or "").strip()
-    if len(cleaned) > 2: # Nếu trình duyệt đã nhận diện được chữ (dài hơn 2 ký tự) thì trả về luôn
+    cleaned = (client_transcript or "").strip()     # Xóa khoảng trắng thừa ở chữ trình duyệt gửi lên
+    if len(cleaned) > 2:                            # Nếu trình duyệt đã nhận diện được chữ -> trả về luôn
         return cleaned
 
     if GEMINI_API_KEY and os.path.exists(audio_path):
         try:
-            with open(audio_path, "rb") as f: # Mở file âm thanh ở chế độ đọc nhị phân
-                # Đọc toàn bộ file audio, mã hóa sang chuỗi Base64 
-                # (vì JSON chỉ gửi được văn bản, không gửi trực tiếp file nhị phân) rồi chuyển thành chuỗi utf-8.
+            with open(audio_path, "rb") as f:       # Đọc file audio dạng nhị phân và mã hóa Base64
                 audio_b64 = base64.b64encode(f.read()).decode("utf-8")
             payload = {
                 "contents": [{"parts": [
                     {"inline_data": {"mime_type": "audio/webm", "data": audio_b64}},
                     {"text": "Transcribe the spoken English verbatim. Output ONLY the text."},
                 ]}],
-                "generationConfig": {"temperature": 0.0}, # ép AI chép đúng nguyên văn, không sáng tạo thêm.
+                "generationConfig": {"temperature": 0.0},  # Ép AI chép đúng nguyên văn, không sáng tạo
             }
-            # Mở trình gọi HTTP bất đồng bộ (httpx), đặt giới hạn chờ tối đa 15 giây.
-            async with httpx.AsyncClient(timeout=15.0) as client:
+            async with httpx.AsyncClient(timeout=15.0) as client:  # Gọi API bất đồng bộ, tối đa 15s
                 for model in ["gemini-3.5-flash", "gemini-3.1-flash-lite"]:
                     res = await client.post(
                         f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI_API_KEY}",
@@ -106,7 +100,6 @@ async def transcribe_audio(audio_path: str, question_text: str = "", part: int =
         except Exception:
             pass
 
-    # trình duyệt lẫn Gemini đều không lấy được chữ 
     raise HTTPException(status_code=503, detail="Không thể nhận diện giọng nói. Vui lòng nói rõ hơn hoặc kiểm tra kết nối Gemini AI.")
 
 
