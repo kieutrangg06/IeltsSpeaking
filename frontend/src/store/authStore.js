@@ -20,7 +20,8 @@ function readStoredAuth() {
 }
 
 export function useAuthStore() {
-  const [state, setState] = useState(() => ({ ...readStoredAuth(), isLoading: true }));
+  // Luôn khởi tạo rỗng để khớp giữa Server (SSR) và Client lúc mới tải trang, tránh lỗi Hydration
+  const [state, setState] = useState({ user: null, token: null, isLoading: true, isAuthenticated: false });
 
   // Tự động chạy khi component vừa mở hoặc khi biến phụ thuộc thay đổi
   useEffect(() => {
