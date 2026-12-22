@@ -8,16 +8,14 @@ DB_PATH = os.path.join(BACKEND_DIR, "ielts_ai.db")
 
 
 def get_db():
-    """Mở kết nối SQLite thuần (row_factory giúp đọc cột theo tên như dict)."""
-    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode = WAL;")   # Bật chế độ WAL đọc/ghi mượt hơn như trong báo cáo
-    conn.execute("PRAGMA foreign_keys = ON;")    # Bật ràng buộc khóa ngoại (CASCADE DELETE)
+    conn = sqlite3.connect(DB_PATH, check_same_thread=False) # Cho phép nhiều request của FastAPI dùng kết nối mà không bị lỗi khóa luồng.
+    conn.row_factory = sqlite3.Row # đọc dữ liệu theo tên cột
+    conn.execute("PRAGMA journal_mode = WAL;")   # Bật chế độ WAL đọc/ghi mượt 
+    conn.execute("PRAGMA foreign_keys = ON;")    # Bật ràng buộc khóa ngoại
     return conn
 
 
 def init_db():
-    """Tạo 4 bảng chính nếu chưa tồn tại."""
     conn = get_db()
     conn.executescript(
         """
@@ -64,5 +62,5 @@ def init_db():
         );
         """
     )
-    conn.commit()
+    conn.commit() # Lưu 4 bảng xuống file ielts_ai.db
     conn.close()
