@@ -1,16 +1,16 @@
+# Dịch vụ chuyển giọng nói thành văn bản (STT) và chấm điểm IELTS Speaking bằng Google Gemini AI
 import base64
 import json
 import os
 import re
 import httpx
 from dotenv import load_dotenv
-from app.mock_ai_service import generate_mock_evaluation, generate_mock_transcript
+from fastapi import HTTPException
 
 BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 load_dotenv(os.path.join(BACKEND_DIR, ".env"))
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-MOCK_AI = os.getenv("MOCK_AI", "true").lower() == "true"
 
 SYSTEM_PROMPT = """You are an expert official IELTS Speaking Examiner.
 Evaluate the candidate's response strictly according to the official IELTS Speaking Band Descriptors (0.0 - 9.0).
@@ -70,9 +70,9 @@ def _normalize_result(raw: dict) -> dict:
     }
 
 
-# Chuyển giọng nói thành văn bản (ưu tiên: Trình duyệt -> Gemini -> Mock)
+# Chuyển giọng nói thành văn bản (ưu tiên: Trình duyệt -> Google Gemini Audio)
 async def transcribe_audio(audio_path: str, question_text: str = "", part: int = 1, client_transcript: str = "") -> str:
-    """Chuyển giọng nói thành văn bản (ưu tiên transcript trình duyệt -> Gemini -> Mock)."""
+    """Chuyển giọng nói thành văn bản bằng transcript trình duyệt hoặc Gemini Audio."""
     cleaned = (client_transcript or "").strip()
     if len(cleaned) > 2:
         return cleaned
@@ -88,7 +88,7 @@ async def transcribe_audio(audio_path: str, question_text: str = "", part: int =
                 ]}],
                 "generationConfig": {"temperature": 0.0},
             }
-            async with httpx.AsyncClient(timeout=10.0) as client:
+            async with httpx.AsyncClient(timeout=15.0) as client:
                 for model in ["gemini-3.5-flash", "gemini-3.1-flash-lite"]:
                     res = await client.post(
                         f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI_API_KEY}",
@@ -101,33 +101,32 @@ async def transcribe_audio(audio_path: str, question_text: str = "", part: int =
         except Exception:
             pass
 
-    return generate_mock_transcript(question_text, part)
+    raise HTTPException(status_code=503, detail="Không thể nhận diện giọng nói. Vui lòng nói rõ hơn hoặc kiểm tra kết nối Gemini AI.")
 
 
-# Chấm điểm IELTS Speaking (gọi Gemini; nếu MOCK_AI=true hoặc lỗi mạng sẽ dùng Mock)
+# Chấm điểm IELTS Speaking bằng Google Gemini AI
 async def evaluate_speaking(question_text: str, transcript: str) -> dict:
-    """Chấm điểm IELTS Speaking (Gemini -> Mock offline)."""
-    if MOCK_AI or not GEMINI_API_KEY:
-        return _normalize_result(generate_mock_evaluation(question_text, transcript))
+    """Chấm điểm IELTS Speaking trực tiếp qua Google Gemini."""
+    if not GEMINI_API_KEY:
+        raise HTTPException(status_code=500, detail="Chưa cấu hình GEMINI_API_KEY trong backend/.env")
 
     prompt = SYSTEM_PROMPT.replace("{question_text}", question_text).replace("{transcript}", transcript)
 
-    if GEMINI_API_KEY:
-        try:
-            async with httpx.AsyncClient(timeout=12.0) as client:
-                for model in ["gemini-3.5-flash", "gemini-3.1-flash-lite"]:
-                    res = await client.post(
-                        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI_API_KEY}",
-                        json={
-                            "contents": [{"parts": [{"text": prompt}]}],
-                            "generationConfig": {"response_mime_type": "application/json", "temperature": 0.2},
-                        },
-                    )
-                    if res.status_code == 200:
-                        raw = res.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
-                        raw = re.sub(r"^```json\s*|\s*```$", "", raw)
-                        return _normalize_result(json.loads(raw))
-        except Exception:
-            pass
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        for model in ["gemini-3.5-flash", "gemini-3.1-flash-lite"]:
+            try:
+                res = await client.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI_API_KEY}",
+                    json={
+                        "contents": [{"parts": [{"text": prompt}]}],
+                        "generationConfig": {"response_mime_type": "application/json", "temperature": 0.2},
+                    },
+                )
+                if res.status_code == 200:
+                    raw = res.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+                    raw = re.sub(r"^```json\s*|\s*```$", "", raw)
+                    return _normalize_result(json.loads(raw))
+            except Exception:
+                continue
 
-    return _normalize_result(generate_mock_evaluation(question_text, transcript))
+    raise HTTPException(status_code=503, detail="Dịch vụ Gemini AI đang bận hoặc mất kết nối. Vui lòng thử lại.")
